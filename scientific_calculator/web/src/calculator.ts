@@ -821,6 +821,7 @@ export {
   clear,
   evaluateExpr,
   createCalculator,
+  createScientificPanel,
   tokenize,
   toRpn,
   evalRpn,
@@ -834,10 +835,230 @@ export {
   TWO_ARG_FUNCS,
 };
 
+// ─── Scientific Panel ────────────────────────────────────────────────────────
+
+/**
+ * Build the scientific panel: new functions, constants, two-arg functions,
+ * and the lambda / numeric-methods section.
+ *
+ * The panel shares the same CalculatorState as the basic calculator, so
+ * button clicks append to the main expression display.
+ */
+function createScientificPanel(
+  container: HTMLElement,
+  state: CalculatorState,
+  render: () => void,
+): void {
+  // Lambda context persists across interactions.
+  const lambdaCtx = new EvalContext(state.angleMode);
+
+  container.innerHTML = `
+    <div class="sci-panel-title">Scientific</div>
+
+    <div class="sci-section">
+      <div class="sci-section-label">Functions</div>
+      <div class="sci-grid" id="sci-funcs"></div>
+    </div>
+
+    <div class="sci-section">
+      <div class="sci-section-label">Two-arg Functions</div>
+      <div class="sci-grid" id="sci-twoarg"></div>
+    </div>
+
+    <div class="sci-section">
+      <div class="sci-section-label">Constants</div>
+      <div class="sci-grid" id="sci-consts"></div>
+    </div>
+
+    <div class="lambda-panel">
+      <div class="sci-section-label">Lambda &amp; Numeric Methods</div>
+      <div class="lambda-row">
+        <div style="flex:1">
+          <div class="lambda-label">name</div>
+          <input class="lambda-input" id="lam-name" placeholder="f" />
+        </div>
+        <div style="flex:1">
+          <div class="lambda-label">param</div>
+          <input class="lambda-input" id="lam-param" placeholder="x" />
+        </div>
+        <div style="flex:2">
+          <div class="lambda-label">body</div>
+          <input class="lambda-input" id="lam-body" placeholder="x^2 - 4" />
+        </div>
+      </div>
+      <div class="lambda-row">
+        <button class="lambda-define-btn" id="lam-define">Define λ</button>
+        <button class="lambda-btn" id="lam-solve">solve</button>
+        <button class="lambda-btn" id="lam-integrate">integrate</button>
+        <button class="lambda-btn" id="lam-diff">diff</button>
+        <button class="lambda-btn" id="lam-sum">sum</button>
+      </div>
+      <div class="lambda-row" id="lam-args-row">
+        <div style="flex:1">
+          <div class="lambda-label">arg1</div>
+          <input class="lambda-input" id="lam-arg1" placeholder="0" />
+        </div>
+        <div style="flex:1">
+          <div class="lambda-label">arg2</div>
+          <input class="lambda-input" id="lam-arg2" placeholder="1" />
+        </div>
+      </div>
+      <div class="lambda-result" id="lam-result"></div>
+    </div>
+  `;
+
+  const resultEl = container.querySelector("#lam-result") as HTMLElement;
+
+  function showResult(text: string): void {
+    resultEl.textContent = text;
+  }
+
+  // ── Function buttons (single-arg, append "name(") ──
+  const funcsGrid = container.querySelector("#sci-funcs")!;
+  const singleArgList = [
+    "cbrt", "log2", "log10", "floor", "ceil", "round", "sign", "deg", "rad",
+  ];
+  for (const name of singleArgList) {
+    const btn = document.createElement("button");
+    btn.className = "sci-btn sci-btn-func";
+    btn.textContent = name;
+    btn.addEventListener("click", () => {
+      append(state, name + "(");
+      render();
+    });
+    funcsGrid.appendChild(btn);
+  }
+
+  // ── Two-arg function buttons (append "name(") ──
+  const twoArgGrid = container.querySelector("#sci-twoarg")!;
+  const twoArgList = [
+    "min", "max", "hypot", "atan2", "gcd", "lcm", "logb", "nCr", "nPr", "mod",
+  ];
+  for (const name of twoArgList) {
+    const btn = document.createElement("button");
+    btn.className = "sci-btn sci-btn-func";
+    btn.textContent = name;
+    btn.addEventListener("click", () => {
+      if (name === "mod") {
+        append(state, " mod ");
+      } else {
+        append(state, name + "(");
+      }
+      render();
+    });
+    twoArgGrid.appendChild(btn);
+  }
+
+  // ── Constant buttons (append constant name) ──
+  const constsGrid = container.querySelector("#sci-consts")!;
+  const constList = ["c", "g", "h", "k", "R", "NA", "qe", "mu0", "epsilon0"];
+  for (const name of constList) {
+    const btn = document.createElement("button");
+    btn.className = "sci-btn sci-btn-const";
+    btn.textContent = name;
+    btn.addEventListener("click", () => {
+      append(state, name);
+      render();
+    });
+    constsGrid.appendChild(btn);
+  }
+
+  // ── Lambda panel wiring ──
+  const nameInput = container.querySelector("#lam-name") as HTMLInputElement;
+  const paramInput = container.querySelector("#lam-param") as HTMLInputElement;
+  const bodyInput = container.querySelector("#lam-body") as HTMLInputElement;
+  const arg1Input = container.querySelector("#lam-arg1") as HTMLInputElement;
+  const arg2Input = container.querySelector("#lam-arg2") as HTMLInputElement;
+
+  function getLambdaName(): string {
+    return nameInput.value.trim() || "f";
+  }
+
+  function getParam(): string {
+    return paramInput.value.trim() || "x";
+  }
+
+  function parseArg(input: HTMLInputElement, fallback: number): number {
+    const raw = input.value.trim();
+    if (raw === "") return fallback;
+    const v = Number(raw);
+    if (Number.isNaN(v)) throw new CalcError("invalid number: " + raw);
+    return v;
+  }
+
+  container.querySelector("#lam-define")!.addEventListener("click", () => {
+    try {
+      const name = getLambdaName();
+      const param = getParam();
+      const body = bodyInput.value.trim();
+      if (body === "") {
+        showResult("error: body is empty");
+        return;
+      }
+      lambdaCtx.defineLambda(name, param, body);
+      showResult(`defined λ ${name}(${param}) = ${body}`);
+    } catch (e) {
+      showResult("error: " + (e instanceof Error ? e.message : String(e)));
+    }
+  });
+
+  container.querySelector("#lam-solve")!.addEventListener("click", () => {
+    try {
+      const name = getLambdaName();
+      const x0 = parseArg(arg1Input, 0);
+      const root = lambdaCtx.solve(name, x0);
+      showResult(`solve ${name} near x=${x0} → x = ${root}`);
+    } catch (e) {
+      showResult("error: " + (e instanceof Error ? e.message : String(e)));
+    }
+  });
+
+  container.querySelector("#lam-integrate")!.addEventListener("click", () => {
+    try {
+      const name = getLambdaName();
+      const a = parseArg(arg1Input, 0);
+      const b = parseArg(arg2Input, 1);
+      const val = lambdaCtx.integrate(name, a, b);
+      showResult(`∫ ${name} from ${a} to ${b} = ${val}`);
+    } catch (e) {
+      showResult("error: " + (e instanceof Error ? e.message : String(e)));
+    }
+  });
+
+  container.querySelector("#lam-diff")!.addEventListener("click", () => {
+    try {
+      const name = getLambdaName();
+      const x = parseArg(arg1Input, 0);
+      const d = lambdaCtx.diff(name, x);
+      showResult(`d/dx ${name} at x=${x} = ${d}`);
+    } catch (e) {
+      showResult("error: " + (e instanceof Error ? e.message : String(e)));
+    }
+  });
+
+  container.querySelector("#lam-sum")!.addEventListener("click", () => {
+    try {
+      const name = getLambdaName();
+      const a = Math.trunc(parseArg(arg1Input, 0));
+      const b = Math.trunc(parseArg(arg2Input, 1));
+      const s = lambdaCtx.sum(name, a, b);
+      showResult(`Σ ${name} from ${a} to ${b} = ${s}`);
+    } catch (e) {
+      showResult("error: " + (e instanceof Error ? e.message : String(e)));
+    }
+  });
+}
+
 // Auto-init if running in a browser with a #calc container.
 if (typeof document !== "undefined") {
-  const container = document.getElementById("calc");
-  if (container) {
-    createCalculator(container);
+  const calcContainer = document.getElementById("calc");
+  const sciContainer = document.getElementById("sci");
+  if (calcContainer && sciContainer) {
+    // Create calculator first to get the shared state,
+    // then build the scientific panel with the same state.
+    const { state, render } = createCalculator(calcContainer);
+    createScientificPanel(sciContainer, state, render);
+  } else if (calcContainer) {
+    createCalculator(calcContainer);
   }
 }

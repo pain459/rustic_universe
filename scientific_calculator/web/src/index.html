@@ -14,9 +14,16 @@
       justify-content: center;
       align-items: center;
       min-height: 100vh;
+      padding: 16px;
     }
+    .calc-wrapper {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    /* ── Basic calculator (left column) ── */
     .calc {
-      width: 340px;
+      width: 320px;
       background: #161b22;
       border-radius: 12px;
       padding: 16px;
@@ -101,10 +108,143 @@
     }
     .calc-equals:hover { background: #6ab0ff; }
     .calc-equals:active { background: #388bfd; }
+
+    /* ── Scientific panel (right column) ── */
+    .sci-panel {
+      width: 380px;
+      background: #161b22;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    }
+    .sci-panel-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #8cc8ff;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .sci-section {
+      margin-bottom: 12px;
+    }
+    .sci-section-label {
+      font-size: 11px;
+      color: #78a0ff;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .sci-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 2px;
+    }
+    .sci-btn {
+      height: 36px;
+      border: none;
+      border-radius: 4px;
+      background: #21262d;
+      color: #fff;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.1s;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sci-btn:hover { background: #30363d; }
+    .sci-btn:active { background: #388bfd; }
+    .sci-btn-const {
+      background: #1a2332;
+      color: #7ee787;
+    }
+    .sci-btn-const:hover { background: #243040; }
+    .sci-btn-func {
+      background: #2d2210;
+      color: #ffbe5a;
+    }
+    .sci-btn-func:hover { background: #3d2e15; }
+
+    /* ── Lambda panel ── */
+    .lambda-panel {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #21262d;
+    }
+    .lambda-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .lambda-input {
+      flex: 1;
+      height: 36px;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      background: #141820;
+      color: #fff;
+      font-size: 14px;
+      padding: 0 10px;
+      font-family: inherit;
+    }
+    .lambda-input:focus {
+      outline: none;
+      border-color: #50a0ff;
+    }
+    .lambda-label {
+      font-size: 11px;
+      color: #8b949e;
+      margin-bottom: 2px;
+    }
+    .lambda-btns {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .lambda-btn {
+      height: 36px;
+      border: none;
+      border-radius: 4px;
+      background: #1a2332;
+      color: #7ee787;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+    .lambda-btn:hover { background: #243040; }
+    .lambda-btn:active { background: #388bfd; }
+    .lambda-result {
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: #141820;
+      border-radius: 6px;
+      font-size: 14px;
+      color: #78a0ff;
+      min-height: 20px;
+      word-break: break-all;
+    }
+    .lambda-define-btn {
+      height: 36px;
+      border: none;
+      border-radius: 4px;
+      background: #2d2210;
+      color: #ffbe5a;
+      font-size: 13px;
+      cursor: pointer;
+      padding: 0 12px;
+      white-space: nowrap;
+    }
+    .lambda-define-btn:hover { background: #3d2e15; }
+    .lambda-define-btn:active { background: #388bfd; }
   </style>
 </head>
 <body>
-  <div id="calc"></div>
+  <div class="calc-wrapper">
+    <div id="calc"></div>
+    <div id="sci"></div>
+  </div>
   <script type="module" src="./calculator.js"></script>
 </body>
 </html>

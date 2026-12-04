@@ -188,9 +188,22 @@ time, the parameter variable is substituted with the argument value before
 the RPN is evaluated. This avoids the complexity of encoding lambda names in
 the RPN token stream.
 
-## Run
+## Web UI
 
-### Web UI
+The web UI is a two-column layout:
+
+- **Left** — basic keypad (digits, `+ − × ÷ ^ ! ( )`, RAD/DEG toggle, Clear,
+  keyboard input).
+- **Right** — scientific panel with:
+  - **Functions** — buttons for `cbrt`, `log2`, `log10`, `floor`, `ceil`,
+    `round`, `sign`, `deg`, `rad`. Clicking appends e.g. `cbrt(` to the
+    expression.
+  - **Two-arg Functions** — `min`, `max`, `hypot`, `atan2`, `gcd`, `lcm`,
+    `logb`, `nCr`, `nPr`, and `mod`.
+  - **Constants** — `c`, `g`, `h`, `k`, `R`, `NA`, `qe`, `mu0`, `epsilon0`.
+  - **Lambda & Numeric Methods** — inputs for name/param/body, a "Define λ"
+    button, then `solve`, `integrate`, `diff`, `sum` buttons with arg inputs
+    and a result display. Defined lambdas persist across button clicks.
 
 ```sh
 cd scientific_calculator/web
