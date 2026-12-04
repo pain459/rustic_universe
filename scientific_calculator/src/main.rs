@@ -10,14 +10,22 @@ mod calc;
 mod app;
 
 fn main() -> eframe::Result<()> {
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default()
+            .with_inner_size((340.0, 560.0))
+            .with_min_inner_size((300.0, 480.0)),
+        ..Default::default()
+    };
     eframe::run_native(
         "Scientific Calculator",
-        eframe::NativeOptions {
-            viewport: egui::ViewportBuilder::default()
-                .with_inner_size((340.0, 560.0))
-                .with_min_inner_size((300.0, 480.0)),
-            ..Default::default()
-        },
-        Box::new(|_cc| Ok(Box::new(app::CalculatorApp::default()))),
+        options,
+        Box::new(|cc| {
+            // Force dark theme so white text on buttons is visible.
+            cc.egui_ctx.set_style(egui::Style {
+                visuals: egui::Visuals::dark(),
+                ..Default::default()
+            });
+            Ok(Box::new(app::CalculatorApp::default()))
+        }),
     )
 }

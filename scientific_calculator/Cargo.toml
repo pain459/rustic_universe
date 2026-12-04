@@ -8,5 +8,9 @@ description = "A first-class scientific calculator with a desktop GUI (egui/efra
 eframe = "0.31"
 egui = "0.31"
 
+[dev-dependencies]
+egui_glow = "0.31"
+image = "0.25"
+
 [lints]
 workspace = true

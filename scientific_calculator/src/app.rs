@@ -17,7 +17,7 @@ pub struct CalculatorApp {
 }
 
 impl CalculatorApp {
-    fn append(&mut self, text: &str) {
+    pub fn append(&mut self, text: &str) {
         if self.fresh_entry {
             self.expr.clear();
             self.fresh_entry = false;
@@ -37,7 +37,7 @@ impl CalculatorApp {
         self.fresh_entry = false;
     }
 
-    fn evaluate(&mut self) {
+    pub fn evaluate(&mut self) {
         if self.expr.trim().is_empty() {
             return;
         }
@@ -95,7 +95,7 @@ impl CalculatorApp {
     }
 
     /// The expression display and last-result hint.
-    fn show_display(&self, ui: &mut egui::Ui) {
+    pub fn show_display(&self, ui: &mut egui::Ui) {
         egui::Frame::default()
             .fill(egui::Color32::from_rgb(20, 24, 32))
             .corner_radius(8.0)
@@ -122,7 +122,7 @@ impl CalculatorApp {
     }
 
     /// Angle-mode toggle and Clear button.
-    fn show_mode_row(&mut self, ui: &mut egui::Ui) {
+    pub fn show_mode_row(&mut self, ui: &mut egui::Ui) {
         let mode_label = match self.angle_mode {
             AngleMode::Radians => "RAD",
             AngleMode::Degrees => "DEG",
@@ -147,7 +147,7 @@ impl CalculatorApp {
     }
 
     /// The 8×4 button grid.
-    fn show_keypad(&mut self, ui: &mut egui::Ui) {
+    pub fn show_keypad(&mut self, ui: &mut egui::Ui) {
         let rows: [&[&str]; 8] = [
             &["sin", "cos", "tan", "÷"],
             &["asin", "acos", "atan", "×"],
@@ -191,7 +191,7 @@ impl CalculatorApp {
     }
 
     /// The full-width equals button.
-    fn show_equals(&mut self, ui: &mut egui::Ui) {
+    pub fn show_equals(&mut self, ui: &mut egui::Ui) {
         let equals = egui::Button::new(
             egui::RichText::new("=  Evaluate")
                 .color(egui::Color32::from_rgb(20, 24, 32))
