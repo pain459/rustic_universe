@@ -15,5 +15,9 @@ name = "scientific_calculator"
 version = "0.1.0"
 
 [[package]]
+name = "sudoku"
+version = "0.1.0"
+
+[[package]]
 name = "unit_converter"
 version = "0.1.0"

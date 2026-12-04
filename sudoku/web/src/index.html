@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sudoku</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0d1117;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .game {
+      width: 560px;
+      background: #161b22;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    }
+    .game-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #8cc8ff;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+    .diff-tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 12px;
+      justify-content: center;
+    }
+    .diff-tab {
+      padding: 6px 14px;
+      background: #21262d;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      color: #8b949e;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .diff-tab:hover { background: #30363d; color: #fff; }
+    .diff-tab.active {
+      background: #1f6feb;
+      border-color: #1f6feb;
+      color: #fff;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 1px;
+      background: #30363d;
+      border: 2px solid #30363d;
+      border-radius: 6px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      aspect-ratio: 1;
+    }
+    .cell {
+      background: #0d1117;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.1s;
+    }
+    .cell:hover { background: #161b22; }
+    .cell.border-right { border-right: 2px solid #30363d; }
+    .cell.border-bottom { border-bottom: 2px solid #30363d; }
+    .cell.given { color: #fff; font-weight: 600; }
+    .cell.user { color: #8cc8ff; }
+    .cell.wrong { color: #f85149; }
+    .cell.peer { background: #161b22; }
+    .cell.selected { background: #1f6feb33; outline: 2px solid #1f6feb; outline-offset: -2px; }
+    .status {
+      text-align: center;
+      color: #8b949e;
+      font-size: 13px;
+      margin-bottom: 12px;
+      min-height: 18px;
+    }
+    .num-pad {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+    .num-btn {
+      padding: 8px 0;
+      background: #21262d;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 15px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .num-btn:hover { background: #30363d; }
+    .num-btn.erase { color: #f85149; }
+    .actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    .action-btn {
+      padding: 8px 16px;
+      background: #21262d;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .action-btn:hover { background: #30363d; }
+    .action-btn.primary {
+      background: #1f6feb;
+      border-color: #1f6feb;
+    }
+    .action-btn.primary:hover { background: #388bfd; }
+    .result-msg {
+      text-align: center;
+      color: #8b949e;
+      font-size: 13px;
+      min-height: 18px;
+    }
+    .result-msg:empty { display: none; }
+    .hint {
+      text-align: center;
+      color: #484f58;
+      font-size: 11px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="game">
+    <div class="game-title">Sudoku</div>
+    <div class="diff-tabs" id="diff-tabs"></div>
+    <div class="board" id="board"></div>
+    <div class="status" id="status"></div>
+    <div class="num-pad" id="num-pad"></div>
+    <div class="actions">
+      <button class="action-btn primary" id="new-game">New Game</button>
+      <button class="action-btn" id="check">Check</button>
+      <button class="action-btn" id="solve">Solve</button>
+    </div>
+    <div class="result-msg" id="result-msg"></div>
+    <div class="hint">Click a cell, then type 1–9 or use the pad. Arrow keys to move.</div>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
