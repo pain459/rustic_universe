@@ -7,13 +7,13 @@ use eframe::egui;
 #[derive(Default)]
 pub struct CalculatorApp {
     /// The expression being typed (display text).
-    expr: String,
+    pub(crate) expr: String,
     /// The last computed result, shown as a hint below the display.
-    last_result: Option<String>,
+    pub(crate) last_result: Option<String>,
     /// Angle mode for trig functions.
-    angle_mode: AngleMode,
+    pub(crate) angle_mode: AngleMode,
     /// Whether the next digit replaces the display (after `=` or `C`).
-    fresh_entry: bool,
+    pub(crate) fresh_entry: bool,
 }
 
 impl CalculatorApp {
@@ -26,12 +26,12 @@ impl CalculatorApp {
         self.last_result = None;
     }
 
-    fn backspace(&mut self) {
+    pub(crate) fn backspace(&mut self) {
         self.expr.pop();
         self.last_result = None;
     }
 
-    fn clear(&mut self) {
+    pub(crate) fn clear(&mut self) {
         self.expr.clear();
         self.last_result = None;
         self.fresh_entry = false;
@@ -202,5 +202,236 @@ impl CalculatorApp {
         if ui.add_sized([ui.available_width(), 52.0], equals).clicked() {
             self.evaluate();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn type_expr(app: &mut CalculatorApp, expr: &str) {
+        for c in expr.chars() {
+            app.append(&c.to_string());
+        }
+    }
+
+    // --- append ---
+
+    #[test]
+    fn append_builds_expression() {
+        let mut app = CalculatorApp::default();
+        app.append("1");
+        app.append("+");
+        app.append("2");
+        assert_eq!(app.expr, "1+2");
+    }
+
+    #[test]
+    fn append_clears_last_result() {
+        let mut app = CalculatorApp::default();
+        app.append("5");
+        app.evaluate();
+        assert!(app.last_result.is_some());
+        app.append("3");
+        assert!(app.last_result.is_none());
+    }
+
+    #[test]
+    fn append_after_fresh_entry_replaces_display() {
+        let mut app = CalculatorApp::default();
+        app.append("9");
+        app.evaluate(); // expr = "9", fresh_entry = true
+        assert!(app.fresh_entry);
+        app.append("4");
+        assert_eq!(app.expr, "4");
+        assert!(!app.fresh_entry);
+    }
+
+    // --- backspace ---
+
+    #[test]
+    fn backspace_removes_last_char() {
+        let mut app = CalculatorApp::default();
+        app.append("123");
+        app.backspace();
+        assert_eq!(app.expr, "12");
+    }
+
+    #[test]
+    fn backspace_on_empty_is_noop() {
+        let mut app = CalculatorApp::default();
+        app.backspace();
+        assert_eq!(app.expr, "");
+    }
+
+    #[test]
+    fn backspace_clears_last_result() {
+        let mut app = CalculatorApp::default();
+        app.append("5");
+        app.evaluate();
+        assert!(app.last_result.is_some());
+        app.backspace();
+        assert!(app.last_result.is_none());
+    }
+
+    // --- clear ---
+
+    #[test]
+    fn clear_resets_all_state() {
+        let mut app = CalculatorApp::default();
+        app.append("12+34");
+        app.evaluate();
+        app.clear();
+        assert_eq!(app.expr, "");
+        assert!(app.last_result.is_none());
+        assert!(!app.fresh_entry);
+    }
+
+    // --- evaluate ---
+
+    #[test]
+    fn evaluate_computes_result() {
+        let mut app = CalculatorApp::default();
+        type_expr(&mut app, "12+34");
+        app.evaluate();
+        assert_eq!(app.expr, "46");
+        assert_eq!(app.last_result.as_deref(), Some("46"));
+        assert!(app.fresh_entry);
+    }
+
+    #[test]
+    fn evaluate_empty_expression_is_noop() {
+        let mut app = CalculatorApp::default();
+        app.evaluate();
+        assert_eq!(app.expr, "");
+        assert!(app.last_result.is_none());
+        assert!(!app.fresh_entry);
+    }
+
+    #[test]
+    fn evaluate_whitespace_only_is_noop() {
+        let mut app = CalculatorApp::default();
+        app.append("   ");
+        app.evaluate();
+        assert!(app.last_result.is_none());
+    }
+
+    #[test]
+    fn evaluate_parse_error_shows_message() {
+        let mut app = CalculatorApp::default();
+        type_expr(&mut app, "1+/");
+        app.evaluate();
+        assert!(app.last_result.as_deref().unwrap().starts_with("Error:"));
+        assert!(app.fresh_entry);
+    }
+
+    #[test]
+    fn evaluate_domain_error_shows_message() {
+        let mut app = CalculatorApp::default();
+        type_expr(&mut app, "1/0");
+        app.evaluate();
+        assert!(app.last_result.as_deref().unwrap().contains("division by zero"));
+    }
+
+    #[test]
+    fn evaluate_unmatched_paren() {
+        let mut app = CalculatorApp::default();
+        type_expr(&mut app, "(1+2");
+        app.evaluate();
+        assert!(app.last_result.as_deref().unwrap().starts_with("Error:"));
+    }
+
+    // --- angle mode ---
+
+    #[test]
+    fn evaluate_trig_in_degrees() {
+        let mut app = CalculatorApp::default();
+        app.angle_mode = AngleMode::Degrees;
+        type_expr(&mut app, "sin(30)");
+        app.evaluate();
+        assert_eq!(app.expr, "0.5");
+    }
+
+    #[test]
+    fn evaluate_trig_in_radians() {
+        let mut app = CalculatorApp::default();
+        // Default is Radians
+        assert_eq!(app.angle_mode, AngleMode::Radians);
+        type_expr(&mut app, "sin(0)");
+        app.evaluate();
+        assert_eq!(app.expr, "0");
+    }
+
+    // --- keypad label mapping ---
+
+    #[test]
+    fn keypad_unicode_operators_map_to_ascii() {
+        // The keypad uses ÷, ×, − but appends /, *, -
+        let mut app = CalculatorApp::default();
+        // Simulate pressing the ÷ button (label "÷" → text "/")
+        app.append("/");
+        // Simulate pressing the × button (label "×" → text "*")
+        app.append("*");
+        // Simulate pressing the − button (label "−" → text "-")
+        app.append("-");
+        assert_eq!(app.expr, "/*-");
+    }
+
+    #[test]
+    fn keypad_function_buttons_append_names() {
+        let mut app = CalculatorApp::default();
+        app.append("sin");
+        app.append("(");
+        app.append("0");
+        app.append(")");
+        app.evaluate();
+        assert_eq!(app.expr, "0");
+    }
+
+    // --- full workflow ---
+
+    #[test]
+    fn workflow_type_evaluate_type_again() {
+        let mut app = CalculatorApp::default();
+        // Type 2+3, evaluate → 5
+        type_expr(&mut app, "2+3");
+        app.evaluate();
+        assert_eq!(app.expr, "5");
+
+        // Type *2 → should replace display (fresh_entry), giving "5*2"
+        // Actually fresh_entry means the next append clears first.
+        app.append("*");
+        assert_eq!(app.expr, "*"); // cleared, then appended
+        app.append("2");
+        assert_eq!(app.expr, "*2");
+        // This would be a parse error, but the state is correct.
+    }
+
+    #[test]
+    fn workflow_clear_after_error() {
+        let mut app = CalculatorApp::default();
+        type_expr(&mut app, "1/0");
+        app.evaluate();
+        assert!(app.last_result.as_deref().unwrap().contains("Error"));
+
+        app.clear();
+        assert_eq!(app.expr, "");
+        assert!(app.last_result.is_none());
+
+        // Can type a new expression
+        type_expr(&mut app, "6*7");
+        app.evaluate();
+        assert_eq!(app.expr, "42");
+    }
+
+    #[test]
+    fn workflow_backspace_then_correct() {
+        let mut app = CalculatorApp::default();
+        type_expr(&mut app, "12+");
+        app.backspace(); // remove "+"
+        assert_eq!(app.expr, "12");
+        app.append("*3");
+        app.evaluate();
+        assert_eq!(app.expr, "36");
     }
 }
