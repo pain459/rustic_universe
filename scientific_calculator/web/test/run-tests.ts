@@ -9,11 +9,14 @@ import {
   clear,
   evaluateExpr,
   evaluate,
+  evaluateSimple,
   formatResult,
   tokenize,
   toRpn,
   evalRpn,
   CalcError,
+  EvalContext,
+  CONSTANTS,
   type CalculatorState,
 } from "../src/calculator.ts";
 
@@ -57,6 +60,11 @@ function typeExpr(state: CalculatorState, expr: string) {
   }
 }
 
+/** Convenience: evaluate with a plain angle mode. */
+function ev(expr: string, mode: "rad" | "deg" = "rad"): number {
+  return evaluateSimple(expr, mode);
+}
+
 // ─── Engine: tokenize ────────────────────────────────────────────────────────
 
 console.log("tokenize:");
@@ -80,10 +88,22 @@ console.log("tokenize:");
   assertEq(tokens[0].kind, "const");
 }
 {
-  assertThrows(() => evaluate("1 2", "rad"), "two numbers without operator");
+  const tokens = tokenize("10 mod 3");
+  assert(tokens.length === 3, `expected 3 tokens, got ${tokens.length}`);
+  assertEq(tokens[1].kind, "op");
+  assertEq((tokens[1] as { op: string }).op, "mod");
 }
 {
-  assertThrows(() => tokenize("foo(1)"), "unknown name");
+  const tokens = tokenize("min(3, 7)");
+  assert(tokens.length === 6, `expected 6 tokens, got ${tokens.length}`);
+  assertEq(tokens[3].kind, "comma");
+}
+{
+  assertThrows(() => evaluateSimple("1 2", "rad"), "two numbers without operator");
+}
+{
+  const tokens = tokenize("x");
+  assertEq(tokens[0].kind, "var");
 }
 
 // ─── Engine: toRpn ──────────────────────────────────────────────────────────
@@ -115,54 +135,127 @@ console.log("toRpn:");
 
 console.log("evaluate:");
 {
-  assertClose(evaluate("1+2", "rad"), 3);
-  assertClose(evaluate("10-4", "rad"), 6);
-  assertClose(evaluate("3*4", "rad"), 12);
-  assertClose(evaluate("10/4", "rad"), 2.5);
+  assertClose(ev("1+2"), 3);
+  assertClose(ev("10-4"), 6);
+  assertClose(ev("3*4"), 12);
+  assertClose(ev("10/4"), 2.5);
 }
 {
-  assertClose(evaluate("2+3*4", "rad"), 14);
-  assertClose(evaluate("(2+3)*4", "rad"), 20);
-  assertClose(evaluate("2^3^2", "rad"), 512, 1e-9);
-  assertClose(evaluate("(2^3)^2", "rad"), 64, 1e-9);
+  assertClose(ev("2+3*4"), 14);
+  assertClose(ev("(2+3)*4"), 20);
+  assertClose(ev("2^3^2"), 512, 1e-9);
+  assertClose(ev("(2^3)^2"), 64, 1e-9);
 }
 {
-  assertClose(evaluate("-5+3", "rad"), -2);
-  assertClose(evaluate("2*-3", "rad"), -6);
-  assertClose(evaluate("-2^2", "rad"), -4);
+  assertClose(ev("-5+3"), -2);
+  assertClose(ev("2*-3"), -6);
+  assertClose(ev("-2^2"), -4);
+}
+
+// ─── Modulo ─────────────────────────────────────────────────────────────────
+
+console.log("modulo:");
+{
+  assertClose(ev("10 mod 3"), 1);
+  assertClose(ev("7 mod 2"), 1);
+  assertClose(ev("-7 mod 3"), -1);
+  assertThrows(() => ev("5 mod 0"), "modulo by zero");
+}
+
+// ─── Trig ───────────────────────────────────────────────────────────────────
+
+console.log("trig:");
+{
+  assertClose(ev("sin(0)"), 0);
+  assertClose(ev("cos(0)"), 1);
+  assertClose(ev("sin(pi/2)"), 1);
 }
 {
-  assertClose(evaluate("sin(0)", "rad"), 0);
-  assertClose(evaluate("cos(0)", "rad"), 1);
-  assertClose(evaluate("sin(pi/2)", "rad"), 1);
+  assertClose(ev("sin(30)", "deg"), 0.5);
+  assertClose(ev("cos(60)", "deg"), 0.5);
 }
+
+// ─── Constants ──────────────────────────────────────────────────────────────
+
+console.log("constants:");
 {
-  assertClose(evaluate("sin(30)", "deg"), 0.5);
-  assertClose(evaluate("cos(60)", "deg"), 0.5);
+  assertClose(ev("pi"), Math.PI);
+  assertClose(ev("e"), Math.E);
+  assertClose(ev("c"), 299_792_458.0, 1e-6);
+  assertClose(ev("g"), 9.806_65);
+  assertClose(ev("NA"), 6.022_140_76e23, 1e10);
 }
+
+// ─── Factorial ──────────────────────────────────────────────────────────────
+
+console.log("factorial:");
 {
-  assertClose(evaluate("pi", "rad"), Math.PI);
-  assertClose(evaluate("e", "rad"), Math.E);
+  assertClose(ev("5!"), 120);
+  assertClose(ev("0!"), 1);
+  assertThrows(() => ev("3.5!"), "factorial of non-integer");
 }
+
+// ─── Single-arg functions ───────────────────────────────────────────────────
+
+console.log("single-arg functions:");
 {
-  assertClose(evaluate("5!", "rad"), 120);
-  assertClose(evaluate("0!", "rad"), 1);
-  assertThrows(() => evaluate("3.5!", "rad"), "factorial of non-integer");
+  assertClose(ev("sqrt(16)"), 4);
+  assertClose(ev("cbrt(27)"), 3);
+  assertClose(ev("cbrt(-8)"), -2);
+  assertClose(ev("ln(e)"), 1);
+  assertClose(ev("log(1000)"), 3);
+  assertClose(ev("log2(8)"), 3);
+  assertClose(ev("log10(1000)"), 3);
+  assertClose(ev("abs(-5)"), 5);
+  assertClose(ev("exp(0)"), 1);
+  assertClose(ev("floor(3.7)"), 3);
+  assertClose(ev("ceil(3.2)"), 4);
+  assertClose(ev("round(3.5)"), 4);
+  assertClose(ev("sign(-5)"), -1);
+  assertClose(ev("sign(0)"), 0);
 }
+
+// ─── Angle conversion ───────────────────────────────────────────────────────
+
+console.log("angle conversion:");
 {
-  assertClose(evaluate("sqrt(16)", "rad"), 4);
-  assertClose(evaluate("ln(e)", "rad"), 1);
-  assertClose(evaluate("log(1000)", "rad"), 3);
-  assertClose(evaluate("abs(-5)", "rad"), 5);
-  assertClose(evaluate("exp(0)", "rad"), 1);
+  assertClose(ev("deg(pi)"), 180);
+  assertClose(ev("rad(180)"), Math.PI);
 }
+
+// ─── Two-arg functions ──────────────────────────────────────────────────────
+
+console.log("two-arg functions:");
 {
-  assertThrows(() => evaluate("1/", "rad"), "trailing operator");
-  assertThrows(() => evaluate("1/0", "rad"), "division by zero");
-  assertThrows(() => evaluate("sqrt(-1)", "rad"), "sqrt of negative");
-  assertThrows(() => evaluate("foo(1)", "rad"), "unknown function");
-  assertThrows(() => evaluate("(1+2", "rad"), "unmatched paren");
-  assertThrows(() => evaluate("1 2", "rad"), "two numbers");
+  assertClose(ev("min(3, 7)"), 3);
+  assertClose(ev("max(3, 7)"), 7);
+  assertClose(ev("hypot(3, 4)"), 5);
+  assertClose(ev("gcd(12, 8)"), 4);
+  assertClose(ev("lcm(4, 6)"), 12);
+  assertClose(ev("logb(8, 2)"), 3);
+  assertClose(ev("logb(100, 10)"), 2);
+  assertClose(ev("ncr(5, 2)"), 10);
+  assertClose(ev("npr(5, 2)"), 20);
+}
+
+// ─── atan2 ──────────────────────────────────────────────────────────────────
+
+console.log("atan2:");
+{
+  assertClose(ev("atan2(1, 1)"), Math.PI / 4);
+  assertClose(ev("atan2(0, -1)"), Math.PI);
+}
+
+// ─── Errors ─────────────────────────────────────────────────────────────────
+
+console.log("errors:");
+{
+  assertThrows(() => ev("1/"), "trailing operator");
+  assertThrows(() => ev("1/0"), "division by zero");
+  assertThrows(() => ev("sqrt(-1)"), "sqrt of negative");
+  assertThrows(() => ev("foo(1)"), "unknown function");
+  assertThrows(() => ev("(1+2"), "unmatched paren");
+  assertThrows(() => ev("1 2"), "two numbers");
 }
 
 // ─── Engine: formatResult ───────────────────────────────────────────────────
@@ -175,6 +268,83 @@ console.log("formatResult:");
   assertEq(formatResult(NaN), "NaN");
   assertEq(formatResult(Infinity), "∞");
   assertEq(formatResult(-Infinity), "-∞");
+}
+
+// ─── Lambda functions & numeric methods ─────────────────────────────────────
+
+console.log("lambda functions:");
+{
+  const ctx = new EvalContext("rad");
+  ctx.defineLambda("f", "x", "x^2 - 4");
+  assertClose(ctx.evalLambda("f", 3.0), 5);
+  assertClose(ctx.evalLambda("f", 2.0), 0);
+}
+
+console.log("solve:");
+{
+  const ctx = new EvalContext("rad");
+  ctx.defineLambda("f", "x", "x^2 - 4");
+  const root = ctx.solve("f", 3.0);
+  assertClose(root, 2.0, 1e-8);
+}
+{
+  const ctx = new EvalContext("rad");
+  ctx.defineLambda("f", "x", "x^2 - 4");
+  const root = ctx.solve("f", -3.0);
+  assertClose(root, -2.0, 1e-8);
+}
+{
+  const ctx = new EvalContext("rad");
+  ctx.defineLambda("f", "x", "x^3 - x - 2");
+  const root = ctx.solve("f", 2.0);
+  assertClose(root, 1.52138, 1e-6);
+}
+
+console.log("integrate:");
+{
+  const ctx = new EvalContext("rad");
+  ctx.defineLambda("f", "x", "x^2");
+  const result = ctx.integrate("f", 0.0, 1.0);
+  assertClose(result, 1.0 / 3.0, 1e-6);
+}
+{
+  const ctx = new EvalContext("rad");
+  ctx.defineLambda("f", "x", "sin(x)");
+  const result = ctx.integrate("f", 0.0, Math.PI);
+  assertClose(result, 2.0, 1e-6);
+}
+
+console.log("diff:");
+{
+  const ctx = new EvalContext("rad");
+  ctx.defineLambda("f", "x", "x^2");
+  const result = ctx.diff("f", 3.0);
+  assertClose(result, 6.0, 1e-6);
+}
+{
+  const ctx = new EvalContext("rad");
+  ctx.defineLambda("f", "x", "sin(x)");
+  const result = ctx.diff("f", 0.0);
+  assertClose(result, 1.0, 1e-6);
+}
+
+console.log("sum:");
+{
+  const ctx = new EvalContext("rad");
+  ctx.defineLambda("f", "x", "x");
+  const result = ctx.sum("f", 1.0, 10.0);
+  assertClose(result, 55.0);
+}
+{
+  const ctx = new EvalContext("rad");
+  ctx.defineLambda("f", "x", "x^2");
+  const result = ctx.sum("f", 1.0, 3.0);
+  assertClose(result, 14.0);
+}
+{
+  const ctx = new EvalContext("rad");
+  ctx.defineLambda("f", "x", "x");
+  assertThrows(() => ctx.sum("f", 1.5, 3.0), "non-integer bounds");
 }
 
 // ─── UI State: append ───────────────────────────────────────────────────────
