@@ -2,15 +2,11 @@
 name = "scientific_calculator"
 version = "0.1.0"
 edition = "2021"
-description = "A first-class scientific calculator with a desktop GUI (egui/eframe)"
+description = "A first-class scientific calculator engine (pure Rust, no UI deps)"
 
-[dependencies]
-eframe = "0.31"
-egui = "0.31"
-
-[dev-dependencies]
-egui_glow = "0.31"
-image = "0.25"
+[lib]
+name = "scientific_calculator"
+path = "src/calc.rs"
 
 [lints]
 workspace = true

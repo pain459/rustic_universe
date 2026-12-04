@@ -1,7 +1,6 @@
 # Scientific Calculator
 
-A scientific calculator with a Rust engine and two front-ends:
-a TypeScript web UI (primary) and an egui desktop app (secondary).
+A scientific calculator with a pure Rust engine and a TypeScript web UI.
 
 ## Features
 
@@ -16,12 +15,11 @@ a TypeScript web UI (primary) and an egui desktop app (secondary).
 
 ## Architecture
 
-Three layers:
+Two layers:
 
-- **`src/calc.rs`** — pure Rust engine (no UI, no I/O). Tokenizer →
-  shunting-yard parser → RPN evaluator. Fully unit-tested in isolation.
-- **`src/app.rs`** — thin egui front-end (desktop). Display, keypad,
-  RAD/DEG toggle, keyboard handling. Delegates all computation to `calc`.
+- **`src/calc.rs`** — pure Rust engine (no UI, no I/O, no dependencies).
+  Tokenizer → shunting-yard parser → RPN evaluator. Fully unit-tested in
+  isolation. Exposed as a library crate (`scientific_calculator`).
 - **`web/src/calculator.ts`** — TypeScript web UI. Contains a standalone
   mirror of the Rust engine (tokenizer, shunting-yard, RPN eval) so the
   web UI works without shelling out to a Rust CLI. Also provides DOM
@@ -40,7 +38,7 @@ shunting-yard pop rule correctly emits it after its operand.
 
 ## Run
 
-### Web UI (primary)
+### Web UI
 
 ```sh
 cd scientific_calculator/web
@@ -49,19 +47,22 @@ npm run build    # bundles calculator.ts → calculator.js via esbuild
 npm run serve    # serves on http://localhost:8080
 ```
 
-### Desktop (egui)
-
-```sh
-cargo run -p scientific_calculator
-```
-
 ## Test
 
 ```sh
-# Rust engine + UI state (30 tests)
+# Rust engine (10 tests)
 cargo test -p scientific_calculator
 
 # TypeScript engine + UI state (95 tests)
 cd scientific_calculator/web
 npm test
+```
+
+## Using the Rust engine as a library
+
+```rust
+use scientific_calculator::{evaluate, format_result, AngleMode};
+
+let result = evaluate("2+3*4", AngleMode::Radians).unwrap();
+println!("{}", format_result(result)); // "14"
 ```

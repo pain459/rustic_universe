@@ -57,6 +57,11 @@ pub enum Token {
 ///
 /// Accepts digits, `.`, `+ - * / ^ ( ) !`, function names (`sin`, `cos`, ...),
 /// constants (`pi`, `e`), and whitespace.
+///
+/// # Errors
+///
+/// Returns [`CalcError::Syntax`] for malformed numbers, unknown names, or
+/// unexpected characters.
 pub fn tokenize(input: &str) -> Result<Vec<Token>, CalcError> {
     let chars: Vec<char> = input.chars().collect();
     let mut tokens = Vec::new();
@@ -187,6 +192,18 @@ fn precedence(t: &Token, pos: usize, unary: &[usize]) -> u8 {
     }
 }
 
+/// Convert a token list to Reverse Polish Notation using the shunting-yard
+/// algorithm.
+///
+/// # Errors
+///
+/// Returns [`CalcError::Syntax`] for unmatched parentheses, unexpected
+/// operators, or two consecutive values.
+///
+/// # Panics
+///
+/// Panics if the operator stack is unexpectedly empty during the pop loop
+/// (should not happen with valid token sequences).
 #[allow(clippy::too_many_lines)]
 pub fn to_rpn(tokens: &[Token]) -> Result<Vec<Token>, CalcError> {
     let mut output: Vec<Token> = Vec::new();
@@ -334,6 +351,13 @@ pub fn to_rpn(tokens: &[Token]) -> Result<Vec<Token>, CalcError> {
 /// A `Minus` in the RPN is binary subtraction. Unary negation was resolved
 /// during parsing: the unary minus is emitted to the RPN immediately after its
 /// operand, so the evaluator sees the operand on the stack first.
+///
+/// # Errors
+///
+/// Returns [`CalcError::Domain`] for division by zero, sqrt of a negative
+/// number, factorial of a non-integer, or out-of-domain trig arguments.
+/// Returns [`CalcError::Syntax`] for missing operands or an incomplete
+/// expression.
 pub fn eval_rpn(rpn: &[Token], mode: AngleMode) -> Result<f64, CalcError> {
     let mut stack: Vec<f64> = Vec::new();
 
@@ -465,6 +489,10 @@ fn factorial(n: f64) -> Result<f64, CalcError> {
 }
 
 /// Evaluate a full expression string.
+///
+/// # Errors
+///
+/// Propagates errors from [`tokenize`], [`to_rpn`], and [`eval_rpn`].
 pub fn evaluate(input: &str, mode: AngleMode) -> Result<f64, CalcError> {
     let tokens = tokenize(input)?;
     let rpn = to_rpn(&tokens)?;
@@ -473,6 +501,7 @@ pub fn evaluate(input: &str, mode: AngleMode) -> Result<f64, CalcError> {
 
 /// Format a result for display: trim trailing zeros, use scientific for very
 /// large/small magnitudes.
+#[must_use]
 pub fn format_result(value: f64) -> String {
     if value.is_nan() {
         return "NaN".into();
