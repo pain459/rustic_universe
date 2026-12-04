@@ -1,0 +1,15 @@
+{
+  "name": "scientific-calculator-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/calculator.ts --bundle --outfile=src/calculator.js --format=esm",
+    "test": "node --experimental-strip-types test/run-tests.ts",
+    "serve": "python3 -m http.server 8080 --directory src"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.0"
+  }
+}
