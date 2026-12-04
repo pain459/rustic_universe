@@ -1,0 +1,60 @@
+//! Third-person camera: follows the active entity (car or pedestrian)
+//! with a smooth offset and look-at.
+
+use bevy::prelude::*;
+use bevy_rapier3d::prelude::*;
+
+use crate::{PlayerMode, PlayerControlled};
+
+/// Marker for the main camera.
+#[derive(Component)]
+pub struct CameraMarker;
+
+/// Camera offset behind the target (in target-local space).
+const CAM_OFFSET: Vec3 = Vec3::new(0.0, 6.0, -10.0);
+/// Smoothing factor for position (0..1, higher = snappier).
+const POS_SMOOTH: f32 = 0.15;
+/// Smoothing factor for the look-at target.
+const LOOK_SMOOTH: f32 = 0.2;
+
+/// Spawns the camera.
+pub fn spawn_camera(world: &mut World) {
+    world
+        .spawn((
+            Camera3d::default(),
+            CameraMarker,
+            Transform::from_translation(CAM_OFFSET),
+        ))
+        .id();
+}
+
+/// Updates the camera to follow the player-controlled entity.
+pub fn update_camera(
+    mode: Res<PlayerMode>,
+    mut cameras: Query<
+        &mut Transform,
+        With<CameraMarker>,
+    >,
+    mut targets: Query<&Transform, With<PlayerControlled>>,
+) {
+    let Ok(cam_tf) = cameras.get_single_mut() else {
+        return;
+    };
+    let Ok(target_tf) = targets.get_single() else {
+        return;
+    };
+
+    // Desired camera position: target + offset (world space).
+    let desired_pos = target_tf.translation + CAM_OFFSET;
+    let desired_look = target_tf.translation;
+
+    // Smooth position.
+    cam_tf.translation = cam_tf.translation.lerp(desired_pos, POS_SMOOTH);
+
+    // Smooth look-at by rotating toward the target.
+    let to_target = desired_look - cam_tf.translation;
+    if to_target.length_squared() > 0.01 {
+        let desired_quat = -to_target.to_quat();
+        cam_tf.rotation = cam_tf.rotation.slerp(desired_quat, LOOK_SMOOTH);
+    }
+}
