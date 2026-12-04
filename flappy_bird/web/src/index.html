@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flappy Bird</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0d1117;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+      gap: 12px;
+    }
+    .game-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: #8cc8ff;
+    }
+    .hud {
+      display: flex;
+      gap: 24px;
+      font-size: 14px;
+      color: #8b949e;
+    }
+    .hud span { color: #fff; font-weight: 600; }
+    canvas {
+      background: #161b22;
+      border: 2px solid #30363d;
+      border-radius: 8px;
+      display: block;
+      image-rendering: pixelated;
+    }
+    .hint {
+      color: #484f58;
+      font-size: 12px;
+      text-align: center;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      background: rgba(13, 17, 23, 0.75);
+      border-radius: 8px;
+      pointer-events: none;
+    }
+    .overlay.hidden { display: none; }
+    .overlay h2 { font-size: 28px; color: #8cc8ff; }
+    .overlay p { font-size: 14px; color: #8b949e; }
+    .canvas-wrap { position: relative; }
+  </style>
+</head>
+<body>
+  <div class="game-title">Flappy Bird</div>
+  <div class="hud">
+    <div>Score: <span id="score">0</span></div>
+    <div>Best: <span id="best">0</span></div>
+  </div>
+  <div class="canvas-wrap">
+    <canvas id="game" width="400" height="600"></canvas>
+    <div class="overlay" id="overlay">
+      <h2 id="overlay-title">Flappy Bird</h2>
+      <p id="overlay-msg">Click or press Space to flap</p>
+    </div>
+  </div>
+  <div class="hint">Click / Space / &uarr; to flap &middot; R to restart</div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
