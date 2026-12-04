@@ -1,0 +1,12 @@
+[package]
+name = "scientific_calculator"
+version = "0.1.0"
+edition = "2021"
+description = "A first-class scientific calculator with a desktop GUI (egui/eframe)"
+
+[dependencies]
+eframe = "0.31"
+egui = "0.31"
+
+[lints]
+workspace = true
