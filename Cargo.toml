@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["scientific_calculator"]
+members = ["markdown_editor", "password_generator", "scientific_calculator", "unit_converter"]
 
 [workspace.package]
 version = "0.1.0"

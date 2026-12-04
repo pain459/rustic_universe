@@ -3,5 +3,17 @@
 version = 4
 
 [[package]]
+name = "markdown_editor"
+version = "0.1.0"
+
+[[package]]
+name = "password_generator"
+version = "0.1.0"
+
+[[package]]
 name = "scientific_calculator"
+version = "0.1.0"
+
+[[package]]
+name = "unit_converter"
 version = "0.1.0"

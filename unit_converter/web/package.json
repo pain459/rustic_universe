@@ -1,0 +1,14 @@
+{
+  "name": "unit-converter-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/app.ts --bundle --outfile=src/app.js --format=esm",
+    "test": "node --experimental-strip-types test/run-tests.ts",
+    "serve": "npx http-server src -p 8082 -c-1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.21.0"
+  }
+}
