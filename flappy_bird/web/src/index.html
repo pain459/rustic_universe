@@ -57,6 +57,12 @@
     .overlay.hidden { display: none; }
     .overlay h2 { font-size: 28px; color: #8cc8ff; }
     .overlay p { font-size: 14px; color: #8b949e; }
+    .overlay .medal {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
     .canvas-wrap { position: relative; }
   </style>
 </head>
@@ -70,10 +76,11 @@
     <canvas id="game" width="400" height="600"></canvas>
     <div class="overlay" id="overlay">
       <h2 id="overlay-title">Flappy Bird</h2>
+      <div class="medal" id="medal" hidden></div>
       <p id="overlay-msg">Click or press Space to flap</p>
     </div>
   </div>
-  <div class="hint">Click / Space / &uarr; to flap &middot; R to restart</div>
+  <div class="hint">Click / Space / &uarr; to flap &middot; R to restart &middot; M to mute</div>
   <script type="module" src="app.js"></script>
 </body>
 </html>

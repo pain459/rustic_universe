@@ -14,6 +14,28 @@ var PIPE_SPEED = 160;
 var GAP_MIN = 120;
 var GAP_MAX = HEIGHT - 120;
 var GROUND_H = 80;
+var PARALLAX = [
+  { speed: 0.15, period: 260, color: "#243447", y: 120, h: 200 },
+  // far hills
+  { speed: 0.35, period: 180, color: "#2c4257", y: 200, h: 160 },
+  // mid hills
+  { speed: 0.6, period: 120, color: "#33506b", y: 280, h: 120 }
+  // near bushes
+];
+var MEDAL_INFO = {
+  none: { label: "None", color: "#8b949e" },
+  bronze: { label: "Bronze", color: "#cd7f32" },
+  silver: { label: "Silver", color: "#c0c0c0" },
+  gold: { label: "Gold", color: "#ffd700" },
+  platinum: { label: "Platinum", color: "#e5e4e2" }
+};
+function medalForScore(score) {
+  if (score < 10) return "none";
+  if (score < 20) return "bronze";
+  if (score < 30) return "silver";
+  if (score < 40) return "gold";
+  return "platinum";
+}
 var Xorshift128Plus = class {
   s0;
   s1;
@@ -49,6 +71,54 @@ var Xorshift128Plus = class {
     return (hi * 1048576 + (lo >>> 11)) / 4503599627370496;
   }
 };
+var Sound = class {
+  ctx = null;
+  master = null;
+  muted = false;
+  /** Lazily create the AudioContext (must follow a user gesture). */
+  ensure() {
+    if (typeof window === "undefined" || !("AudioContext" in window)) return null;
+    if (!this.ctx) {
+      const Ctor = window.AudioContext || window.webkitAudioContext;
+      if (!Ctor) return null;
+      this.ctx = new Ctor();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.5;
+      this.master.connect(this.ctx.destination);
+    }
+    if (this.ctx.state === "suspended") void this.ctx.resume();
+    return this.ctx;
+  }
+  tone(freq, dur, type, gain, slideTo) {
+    if (this.muted) return;
+    const ctx = this.ensure();
+    if (!ctx || !this.master) return;
+    const t0 = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    if (slideTo !== void 0) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t0 + dur);
+    }
+    g.gain.setValueAtTime(gain, t0);
+    g.gain.exponentialRampToValueAtTime(1e-4, t0 + dur);
+    osc.connect(g);
+    g.connect(this.master);
+    osc.start(t0);
+    osc.stop(t0 + dur);
+  }
+  flap() {
+    this.tone(520, 0.09, "triangle", 0.35, 720);
+  }
+  score() {
+    this.tone(880, 0.08, "square", 0.25);
+    setTimeout(() => this.tone(1180, 0.08, "square", 0.22), 70);
+  }
+  hit() {
+    this.tone(200, 0.25, "sawtooth", 0.4, 60);
+  }
+};
 function newGame(seed) {
   return {
     phase: "ready",
@@ -57,6 +127,7 @@ function newGame(seed) {
     score: 0,
     best: 0,
     spawn_acc: 0,
+    scroll: 0,
     rng: new Xorshift128Plus(seed)
   };
 }
@@ -70,6 +141,7 @@ function reset(s) {
   s.score = 0;
   s.best = best;
   s.spawn_acc = 0;
+  s.scroll = 0;
   s.rng = rng;
 }
 function flap(s) {
@@ -95,6 +167,7 @@ function step(s) {
   }
   s.bird.vy = Math.min(s.bird.vy + GRAVITY * DT, MAX_FALL);
   s.bird.y += s.bird.vy * DT;
+  s.scroll += PIPE_SPEED * DT;
   s.spawn_acc += PIPE_SPEED * DT;
   if (s.spawn_acc >= PIPE_SPACING) {
     s.spawn_acc -= PIPE_SPACING;
@@ -151,6 +224,16 @@ function render(ctx, s) {
   g.addColorStop(1, COL.skyBottom);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  for (const layer of PARALLAX) {
+    const offset = -(s.scroll * layer.speed % layer.period);
+    ctx.fillStyle = layer.color;
+    for (let x = offset - layer.period; x < WIDTH + layer.period; x += layer.period) {
+      const cx = x + layer.period / 2;
+      ctx.beginPath();
+      ctx.arc(cx, layer.y + layer.h, layer.period / 2, Math.PI, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   for (const p of s.pipes) {
     const gapTop = p.gap_y - GAP / 2;
     const gapBot = p.gap_y + GAP / 2;
@@ -194,9 +277,13 @@ function init() {
   const overlay = document.getElementById("overlay");
   const overlayTitle = document.getElementById("overlay-title");
   const overlayMsg = document.getElementById("overlay-msg");
+  const medalEl = document.getElementById("medal");
+  const sound = new Sound();
   let state = newGame();
   let acc = 0;
   let last = performance.now();
+  let lastScore = 0;
+  let wasDead = false;
   function showOverlay(title, msg) {
     overlayTitle.textContent = title;
     overlayMsg.textContent = msg;
@@ -210,6 +297,7 @@ function init() {
       return;
     }
     flap(state);
+    sound.flap();
     if (state.phase === "playing") hideOverlay();
   }
   function onKey(e) {
@@ -222,6 +310,8 @@ function init() {
       }
     } else if (e.code === "KeyR") {
       restart();
+    } else if (e.code === "KeyM") {
+      sound.muted = !sound.muted;
     }
   }
   function restart() {
@@ -229,7 +319,23 @@ function init() {
     state = newGame();
     state.best = best;
     acc = 0;
+    lastScore = 0;
+    wasDead = false;
+    if (medalEl) medalEl.hidden = true;
     showOverlay("Flappy Bird", "Click or press Space to flap");
+  }
+  function showGameOver() {
+    const medal = medalForScore(state.score);
+    const info = MEDAL_INFO[medal];
+    if (medalEl) {
+      medalEl.textContent = info.label;
+      medalEl.style.color = info.color;
+      medalEl.hidden = medal === "none";
+    }
+    showOverlay(
+      "Game Over",
+      `Score ${state.score} \xB7 ${info.label} \u2014 press R or click to restart`
+    );
   }
   canvas.addEventListener("pointerdown", () => {
     if (state.phase === "dead") restart();
@@ -249,9 +355,13 @@ function init() {
     render(ctx, state);
     scoreEl.textContent = String(state.score);
     bestEl.textContent = String(state.best);
-    if (state.phase === "dead") {
-      showOverlay("Game Over", `Score ${state.score} \u2014 press R or click to restart`);
+    if (state.score > lastScore) sound.score();
+    lastScore = state.score;
+    if (state.phase === "dead" && !wasDead) {
+      sound.hit();
+      showGameOver();
     }
+    wasDead = state.phase === "dead";
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -271,14 +381,18 @@ export {
   GROUND_H,
   HEIGHT,
   MAX_FALL,
+  MEDAL_INFO,
+  PARALLAX,
   PIPE_SPACING,
   PIPE_SPEED,
   PIPE_W,
+  Sound,
   WIDTH,
   Xorshift128Plus,
   checkCollision,
   clampBird,
   flap,
+  medalForScore,
   newGame,
   reset,
   step

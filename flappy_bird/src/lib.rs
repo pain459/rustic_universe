@@ -165,6 +165,56 @@ impl Xorshift128Plus {
     }
 }
 
+// ─── Medal tiers ─────────────────────────────────────────────────────────────
+
+/// Medal awarded for a final score, classic Flappy Bird thresholds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Medal {
+    None,
+    Bronze,
+    Silver,
+    Gold,
+    Platinum,
+}
+
+impl Medal {
+    /// Medal for a given score.
+    #[must_use]
+    pub fn for_score(score: u32) -> Self {
+        match score {
+            0..=9 => Medal::None,
+            10..=19 => Medal::Bronze,
+            20..=29 => Medal::Silver,
+            30..=39 => Medal::Gold,
+            _ => Medal::Platinum,
+        }
+    }
+
+    /// Display name.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Medal::None => "None",
+            Medal::Bronze => "Bronze",
+            Medal::Silver => "Silver",
+            Medal::Gold => "Gold",
+            Medal::Platinum => "Platinum",
+        }
+    }
+
+    /// CSS color for the medal (used by the web UI).
+    #[must_use]
+    pub fn color(self) -> &'static str {
+        match self {
+            Medal::None => "#8b949e",
+            Medal::Bronze => "#cd7f32",
+            Medal::Silver => "#c0c0c0",
+            Medal::Gold => "#ffd700",
+            Medal::Platinum => "#e5e4e2",
+        }
+    }
+}
+
 // ─── Game logic ──────────────────────────────────────────────────────────────
 
 impl Default for GameState {
@@ -533,6 +583,33 @@ mod tests {
         if s.phase == Phase::Playing {
             assert!(s.bird.vy <= MAX_FALL + 1e-9);
         }
+    }
+
+    #[test]
+    fn medal_tiers() {
+        use super::Medal;
+        assert_eq!(Medal::for_score(0), Medal::None);
+        assert_eq!(Medal::for_score(9), Medal::None);
+        assert_eq!(Medal::for_score(10), Medal::Bronze);
+        assert_eq!(Medal::for_score(19), Medal::Bronze);
+        assert_eq!(Medal::for_score(20), Medal::Silver);
+        assert_eq!(Medal::for_score(29), Medal::Silver);
+        assert_eq!(Medal::for_score(30), Medal::Gold);
+        assert_eq!(Medal::for_score(39), Medal::Gold);
+        assert_eq!(Medal::for_score(40), Medal::Platinum);
+        assert_eq!(Medal::for_score(100), Medal::Platinum);
+    }
+
+    #[test]
+    fn medal_names_and_colors() {
+        use super::Medal;
+        assert_eq!(Medal::None.as_str(), "None");
+        assert_eq!(Medal::Bronze.as_str(), "Bronze");
+        assert_eq!(Medal::Silver.as_str(), "Silver");
+        assert_eq!(Medal::Gold.as_str(), "Gold");
+        assert_eq!(Medal::Platinum.as_str(), "Platinum");
+        assert_eq!(Medal::Gold.color(), "#ffd700");
+        assert_eq!(Medal::Platinum.color(), "#e5e4e2");
     }
 
     #[test]

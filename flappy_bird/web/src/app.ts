@@ -21,6 +21,34 @@ export const GAP_MIN = 120;
 export const GAP_MAX = HEIGHT - 120;
 export const GROUND_H = 80;
 
+// Parallax background layers (far → near). Each scrolls at a fraction of
+// PIPE_SPEED and wraps at its own period.
+export const PARALLAX = [
+  { speed: 0.15, period: 260, color: "#243447", y: 120, h: 200 }, // far hills
+  { speed: 0.35, period: 180, color: "#2c4257", y: 200, h: 160 }, // mid hills
+  { speed: 0.6, period: 120, color: "#33506b", y: 280, h: 120 }, // near bushes
+];
+
+// ─── Medal tiers ─────────────────────────────────────────────────────────────
+
+export type Medal = "none" | "bronze" | "silver" | "gold" | "platinum";
+
+export const MEDAL_INFO: Record<Medal, { label: string; color: string }> = {
+  none: { label: "None", color: "#8b949e" },
+  bronze: { label: "Bronze", color: "#cd7f32" },
+  silver: { label: "Silver", color: "#c0c0c0" },
+  gold: { label: "Gold", color: "#ffd700" },
+  platinum: { label: "Platinum", color: "#e5e4e2" },
+};
+
+export function medalForScore(score: number): Medal {
+  if (score < 10) return "none";
+  if (score < 20) return "bronze";
+  if (score < 30) return "silver";
+  if (score < 40) return "gold";
+  return "platinum";
+}
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type Phase = "ready" | "playing" | "dead";
@@ -43,6 +71,8 @@ export interface GameState {
   score: number;
   best: number;
   spawn_acc: number;
+  /** Total world distance scrolled (px); drives the parallax background. */
+  scroll: number;
   rng: Xorshift128Plus;
 }
 
@@ -90,6 +120,72 @@ export class Xorshift128Plus {
   }
 }
 
+// ─── Sound (Web Audio, synthesized — no asset files) ─────────────────────────
+
+export class Sound {
+  private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
+  muted = false;
+
+  /** Lazily create the AudioContext (must follow a user gesture). */
+  private ensure(): AudioContext | null {
+    if (typeof window === "undefined" || !("AudioContext" in window)) return null;
+    if (!this.ctx) {
+      const Ctor =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
+      if (!Ctor) return null;
+      this.ctx = new Ctor();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.5;
+      this.master.connect(this.ctx.destination);
+    }
+    if (this.ctx.state === "suspended") void this.ctx.resume();
+    return this.ctx;
+  }
+
+  private tone(
+    freq: number,
+    dur: number,
+    type: OscillatorType,
+    gain: number,
+    slideTo?: number,
+  ): void {
+    if (this.muted) return;
+    const ctx = this.ensure();
+    if (!ctx || !this.master) return;
+    const t0 = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    if (slideTo !== undefined) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t0 + dur);
+    }
+    g.gain.setValueAtTime(gain, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g);
+    g.connect(this.master);
+    osc.start(t0);
+    osc.stop(t0 + dur);
+  }
+
+  flap(): void {
+    this.tone(520, 0.09, "triangle", 0.35, 720);
+  }
+
+  score(): void {
+    this.tone(880, 0.08, "square", 0.25);
+    // A short second blip for a "ding-ding".
+    setTimeout(() => this.tone(1180, 0.08, "square", 0.22), 70);
+  }
+
+  hit(): void {
+    this.tone(200, 0.25, "sawtooth", 0.4, 60);
+  }
+}
+
 // ─── Game logic ──────────────────────────────────────────────────────────────
 
 export function newGame(seed?: number): GameState {
@@ -100,6 +196,7 @@ export function newGame(seed?: number): GameState {
     score: 0,
     best: 0,
     spawn_acc: 0,
+    scroll: 0,
     rng: new Xorshift128Plus(seed),
   };
 }
@@ -114,6 +211,7 @@ export function reset(s: GameState): void {
   s.score = 0;
   s.best = best;
   s.spawn_acc = 0;
+  s.scroll = 0;
   s.rng = rng;
 }
 
@@ -143,6 +241,7 @@ export function step(s: GameState): void {
   // playing
   s.bird.vy = Math.min(s.bird.vy + GRAVITY * DT, MAX_FALL);
   s.bird.y += s.bird.vy * DT;
+  s.scroll += PIPE_SPEED * DT;
 
   s.spawn_acc += PIPE_SPEED * DT;
   if (s.spawn_acc >= PIPE_SPACING) {
@@ -241,6 +340,19 @@ function render(
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
+  // Parallax hill layers (far → near), tiled and offset by the world scroll.
+  for (const layer of PARALLAX) {
+    const offset = -((s.scroll * layer.speed) % layer.period);
+    ctx.fillStyle = layer.color;
+    for (let x = offset - layer.period; x < WIDTH + layer.period; x += layer.period) {
+      // A simple rounded hill: a wide, flat-topped bump per period.
+      const cx = x + layer.period / 2;
+      ctx.beginPath();
+      ctx.arc(cx, layer.y + layer.h, layer.period / 2, Math.PI, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
   // Pipes.
   for (const p of s.pipes) {
     const gapTop = p.gap_y - GAP / 2;
@@ -299,10 +411,14 @@ function init(): void {
   const overlay = document.getElementById("overlay") as HTMLDivElement;
   const overlayTitle = document.getElementById("overlay-title") as HTMLDivElement;
   const overlayMsg = document.getElementById("overlay-msg") as HTMLParagraphElement;
+  const medalEl = document.getElementById("medal") as HTMLSpanElement | null;
 
+  const sound = new Sound();
   let state = newGame();
   let acc = 0;
   let last = performance.now();
+  let lastScore = 0;
+  let wasDead = false;
 
   function showOverlay(title: string, msg: string): void {
     overlayTitle.textContent = title;
@@ -319,6 +435,7 @@ function init(): void {
       return;
     }
     flap(state);
+    sound.flap();
     if (state.phase === "playing") hideOverlay();
   }
 
@@ -332,6 +449,8 @@ function init(): void {
       }
     } else if (e.code === "KeyR") {
       restart();
+    } else if (e.code === "KeyM") {
+      sound.muted = !sound.muted;
     }
   }
 
@@ -340,7 +459,24 @@ function init(): void {
     state = newGame();
     state.best = best;
     acc = 0;
+    lastScore = 0;
+    wasDead = false;
+    if (medalEl) medalEl.hidden = true;
     showOverlay("Flappy Bird", "Click or press Space to flap");
+  }
+
+  function showGameOver(): void {
+    const medal = medalForScore(state.score);
+    const info = MEDAL_INFO[medal];
+    if (medalEl) {
+      medalEl.textContent = info.label;
+      medalEl.style.color = info.color;
+      medalEl.hidden = medal === "none";
+    }
+    showOverlay(
+      "Game Over",
+      `Score ${state.score} · ${info.label} — press R or click to restart`,
+    );
   }
 
   canvas.addEventListener("pointerdown", () => {
@@ -366,9 +502,14 @@ function init(): void {
     scoreEl.textContent = String(state.score);
     bestEl.textContent = String(state.best);
 
-    if (state.phase === "dead") {
-      showOverlay("Game Over", `Score ${state.score} — press R or click to restart`);
+    // Sound cues + game-over overlay, both on the death transition.
+    if (state.score > lastScore) sound.score();
+    lastScore = state.score;
+    if (state.phase === "dead" && !wasDead) {
+      sound.hit();
+      showGameOver();
     }
+    wasDead = state.phase === "dead";
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

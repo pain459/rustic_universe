@@ -21,8 +21,12 @@ import {
   GAP_MIN,
   GAP_MAX,
   GROUND_H,
+  PARALLAX,
+  MEDAL_INFO,
+  medalForScore,
   type GameState,
   type Pipe,
+  type Medal,
 } from "../src/app.ts";
 
 let passed = 0;
@@ -308,6 +312,51 @@ console.log("checkCollision:");
   assert("no collision in open sky", checkCollision(s) === false);
   s.bird = { y: HEIGHT - GROUND_H, vy: 0 };
   assert("ground collision", checkCollision(s) === true);
+}
+
+// ── Medal tiers ──
+
+console.log("medals:");
+{
+  const tiers: Array<[number, Medal]> = [
+    [0, "none"],
+    [9, "none"],
+    [10, "bronze"],
+    [19, "bronze"],
+    [20, "silver"],
+    [29, "silver"],
+    [30, "gold"],
+    [39, "gold"],
+    [40, "platinum"],
+    [100, "platinum"],
+  ];
+  for (const [score, expected] of tiers) {
+    assertEq(`medal for ${score}`, medalForScore(score), expected);
+  }
+  assertEq("bronze label", MEDAL_INFO.bronze.label, "Bronze");
+  assertEq("gold color", MEDAL_INFO.gold.color, "#ffd700");
+  assertEq("platinum color", MEDAL_INFO.platinum.color, "#e5e4e2");
+}
+
+// ── Parallax ──
+
+console.log("parallax:");
+{
+  assert("three layers", PARALLAX.length === 3);
+  // Speeds must increase far→near for a correct depth effect.
+  assert(
+    "layer speeds increase",
+    PARALLAX[0].speed < PARALLAX[1].speed && PARALLAX[1].speed < PARALLAX[2].speed,
+  );
+  // The scroll counter advances while playing and resets on new games.
+  const s = stateWithSeed(42);
+  assertEq("scroll starts at 0", s.scroll, 0);
+  flap(s);
+  const before = s.scroll;
+  step(s);
+  assert("scroll advances while playing", s.scroll > before);
+  const fresh = stateWithSeed(42);
+  assertEq("scroll 0 in fresh game", fresh.scroll, 0);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);
