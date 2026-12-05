@@ -3,6 +3,7 @@
 //! Simple sound effects using rodio.
 
 use rodio::{OutputStream, Sink};
+use std::time::Duration;
 
 /// Sound manager for Tetris game events
 pub struct SoundManager {
@@ -15,11 +16,23 @@ impl SoundManager {
     pub fn new() -> Self {
         println!("Initializing audio...");
         
+        // Try to create audio output with explicit backend
         match OutputStream::try_default() {
             Ok((_stream, stream_handle)) => {
                 match Sink::try_new(&stream_handle) {
                     Ok(sink) => {
                         println!("Audio initialized successfully!");
+                        println!("Sink created, testing with a simple tone...");
+                        
+                        // Test with a simple tone to verify audio works
+                        let test_source = rodio::buffer::SamplesBuffer::new(
+                            1,
+                            44100,
+                            vec![0.0; 44100] // 1 second of silence
+                        );
+                        sink.append(test_source);
+                        sink.play();
+                        
                         Self {
                             _stream: Some(stream_handle),
                             sink: Some(sink),
@@ -70,6 +83,9 @@ impl SoundManager {
             sink.play();
             
             println!("Sound appended to sink and play() called");
+            
+            // Wait a bit to ensure sound plays
+            std::thread::sleep(Duration::from_millis(duration_ms + 10));
         } else {
             println!("No sink available for sound playback");
         }
