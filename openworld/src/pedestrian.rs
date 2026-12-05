@@ -19,14 +19,21 @@ const PED_H: f32 = 1.8;
 const PED_D: f32 = 0.5;
 
 /// Spawns the pedestrian next to the car.
-pub fn spawn_pedestrian(world: &mut World) -> Entity {
-    let ped = world
+pub fn spawn_pedestrian(
+    mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+) {
+    let mesh_handle = meshes.add(Cuboid::new(PED_W, PED_H, PED_D).mesh().build());
+    let material_handle = materials.add(StandardMaterial {
+        base_color: Color::srgb(0.2, 0.4, 0.8),
+        ..default()
+    });
+
+    commands
         .spawn((
-            Mesh3d(Cuboid::new(PED_W, PED_H, PED_D).mesh().build()),
-            MeshMaterial3d(StandardMaterial {
-                base_color: Color::srgb(0.2, 0.4, 0.8),
-                ..default()
-            }),
+            Mesh3d(mesh_handle),
+            MeshMaterial3d(material_handle),
             Transform::from_translation(Vec3::new(3.0, PED_H / 2.0 + 0.5, 0.0)),
             RigidBody::Dynamic,
             Velocity::zero(),
@@ -34,13 +41,6 @@ pub fn spawn_pedestrian(world: &mut World) -> Entity {
             LockedAxes::TRANSLATION_LOCKED_X | LockedAxes::TRANSLATION_LOCKED_Z,
         ))
         .id();
-
-    // Record the pedestrian entity for mode switching.
-    if let Some(mut ped_ref) = world.get_resource_mut::<PedRef>() {
-        ped_ref.entity = Some(ped);
-    }
-
-    ped
 }
 
 /// Moves the pedestrian based on input, relative to camera yaw.

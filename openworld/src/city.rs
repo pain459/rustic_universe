@@ -22,18 +22,22 @@ const BUILDING_MAX_H: f32 = 24.0;
 const BUILDINGS_PER_BLOCK: usize = 4;
 
 /// Spawns the ground, roads, and buildings.
-pub fn spawn_city(world: &mut World) {
+pub fn spawn_city(
+    mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+) {
     let total = GRID as f32 * BLOCK_SIZE + (GRID as f32 + 1.0) * ROAD_WIDTH;
     let origin = total / 2.0;
 
     // Ground plane (one big collider under everything).
-    world
+    commands
         .spawn((
-            Mesh3d(Cuboid::new(total, 0.5, total).mesh().build()),
-            MeshMaterial3d(StandardMaterial {
+            Mesh3d(meshes.add(Cuboid::new(total, 0.5, total).mesh().build())),
+            MeshMaterial3d(materials.add(StandardMaterial {
                 base_color: Color::srgb(0.18, 0.22, 0.16),
                 ..default()
-            }),
+            })),
             Transform::from_translation(Vec3::new(origin, -0.25, origin)),
             RigidBody::Fixed,
             Collider::cuboid(total / 2.0, 0.25, total / 2.0),
@@ -45,26 +49,26 @@ pub fn spawn_city(world: &mut World) {
     for i in 0..=GRID {
         let offset = origin - total / 2.0 + i as f32 * (BLOCK_SIZE + ROAD_WIDTH) + ROAD_WIDTH / 2.0;
         // Horizontal road strip.
-        world
+        commands
             .spawn((
-                Mesh3d(Cuboid::new(total, 0.1, ROAD_WIDTH).mesh().build()),
-                MeshMaterial3d(StandardMaterial {
+                Mesh3d(meshes.add(Cuboid::new(total, 0.1, ROAD_WIDTH).mesh().build())),
+                MeshMaterial3d(materials.add(StandardMaterial {
                     base_color: road_color,
                     ..default()
-                }),
+                })),
                 Transform::from_translation(Vec3::new(origin, 0.05, offset)),
                 RigidBody::Fixed,
                 Collider::cuboid(total / 2.0, 0.05, ROAD_WIDTH / 2.0),
             ))
             .id();
         // Vertical road strip.
-        world
+        commands
             .spawn((
-                Mesh3d(Cuboid::new(ROAD_WIDTH, 0.1, total).mesh().build()),
-                MeshMaterial3d(StandardMaterial {
+                Mesh3d(meshes.add(Cuboid::new(ROAD_WIDTH, 0.1, total).mesh().build())),
+                MeshMaterial3d(materials.add(StandardMaterial {
                     base_color: road_color,
                     ..default()
-                }),
+                })),
                 Transform::from_translation(Vec3::new(offset, 0.05, origin)),
                 RigidBody::Fixed,
                 Collider::cuboid(ROAD_WIDTH / 2.0, 0.05, total / 2.0),
@@ -89,13 +93,13 @@ pub fn spawn_city(world: &mut World) {
                 let ox = rng.random_range(-BLOCK_SIZE / 2.0 + w / 2.0..BLOCK_SIZE / 2.0 - w / 2.0);
                 let oz = rng.random_range(-BLOCK_SIZE / 2.0 + d / 2.0..BLOCK_SIZE / 2.0 - d / 2.0);
 
-                world
+                commands
                     .spawn((
-                        Mesh3d(Cuboid::new(w, h, d).mesh().build()),
-                        MeshMaterial3d(StandardMaterial {
+                        Mesh3d(meshes.add(Cuboid::new(w, h, d).mesh().build())),
+                        MeshMaterial3d(materials.add(StandardMaterial {
                             base_color: building_color,
                             ..default()
-                        }),
+                        })),
                         Transform::from_translation(Vec3::new(block_x + ox, h / 2.0, block_z + oz)),
                         RigidBody::Fixed,
                         Collider::cuboid(w / 2.0, h / 2.0, d / 2.0),

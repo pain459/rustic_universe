@@ -34,7 +34,7 @@ pub fn update_camera(
     mut cameras: Query<&mut Transform, With<CameraMarker>>,
     targets: Query<&Transform, With<PlayerControlled>>,
 ) {
-    let Ok(cam_tf) = cameras.single_mut() else {
+    let Ok(mut cam_tf) = cameras.single_mut() else {
         return;
     };
     let Ok(target_tf) = targets.single() else {

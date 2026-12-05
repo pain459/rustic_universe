@@ -84,8 +84,8 @@ pub fn app() -> App {
         Startup,
         (
             city::spawn_city,
-            |world: &mut World| { car::spawn_car(world); },
-            |world: &mut World| { pedestrian::spawn_pedestrian(world); },
+            car::spawn_car,
+            pedestrian::spawn_pedestrian,
             camera::spawn_camera,
         ),
     );
