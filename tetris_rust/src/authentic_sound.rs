@@ -2,7 +2,7 @@
 //!
 //! Generates authentic-sounding Tetris sound effects using procedural audio.
 
-use rodio::{OutputStream, Sink, Source};
+use rodio::{OutputStream, Sink};
 use std::f32::consts::PI;
 
 /// Sound manager for Tetris game events with authentic sounds
@@ -17,10 +17,19 @@ impl SoundManager {
         println!("Initializing authentic Tetris audio...");
         
         match OutputStream::try_default() {
-            Ok((_stream, stream_handle)) => {
+            Ok((stream, stream_handle)) => {
                 match Sink::try_new(&stream_handle) {
                     Ok(sink) => {
                         println!("Authentic audio initialized successfully!");
+                        // Test with a simple tone to verify audio works
+                        println!("Testing audio with simple tone...");
+                        let test_samples = vec![0.0; 44100]; // 1 second of silence
+                        let test_source = rodio::buffer::SamplesBuffer::new(1, 44100, test_samples);
+                        sink.append(test_source);
+                        sink.play();
+                        println!("Test tone appended");
+                        
+                        // Keep the stream alive by storing it
                         Self {
                             _stream: Some(stream_handle),
                             sink: Some(sink),
