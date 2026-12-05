@@ -46,7 +46,10 @@ impl SuperMarioApp {
             // Draw sky background
             painter.rect_filled(rect, 0.0, egui::Color32::from_rgb(100, 150, 255));
 
-            // Draw ground
+            // Draw level tiles
+            self.draw_tiles(&painter, rect);
+
+            // Draw ground strip
             let ground_rect = egui::Rect::from_min_max(
                 egui::pos2(rect.min.x, rect.max.y - GROUND_HEIGHT),
                 rect.max,
@@ -62,6 +65,67 @@ impl SuperMarioApp {
 
         // Handle input
         self.handle_input(ctx);
+    }
+
+    fn draw_tiles(&self, painter: &egui::Painter, screen_rect: egui::Rect) {
+        use super_mario_bros_3::levels::TileType;
+
+        let level = &self.game_state.level;
+        let tile_px = 16.0;
+
+        // The level's ground surface maps onto the drawn ground strip.
+        let ground_screen_y = screen_rect.max.y - GROUND_HEIGHT;
+        let level_ground_y = level.ground_y();
+
+        // Only draw tiles within the visible horizontal window.
+        let first_tile = ((self.game_state.camera_x / tile_px).floor().max(0.0)) as u32;
+        let last_tile = (((self.game_state.camera_x + screen_rect.width()) / tile_px).ceil() as u32)
+            .min(level.width);
+
+        for ty in 0..level.height {
+            for tx in first_tile..last_tile {
+                let Some(tile) = level.get_tile(tx, ty) else {
+                    continue;
+                };
+                if tile.tile_type == TileType::Empty {
+                    continue;
+                }
+
+                let color = match tile.tile_type {
+                    TileType::Ground => egui::Color32::from_rgb(139, 69, 19),
+                    TileType::Brick => egui::Color32::from_rgb(178, 89, 40),
+                    TileType::QuestionBlock => egui::Color32::from_rgb(250, 200, 40),
+                    TileType::HardBlock => egui::Color32::from_rgb(120, 120, 120),
+                    TileType::Pipe => egui::Color32::from_rgb(30, 160, 60),
+                    TileType::Coin => egui::Color32::YELLOW,
+                    TileType::Platform => egui::Color32::from_rgb(90, 90, 90),
+                    TileType::Water => egui::Color32::from_rgb(40, 90, 200),
+                    TileType::Lava => egui::Color32::from_rgb(220, 60, 20),
+                    TileType::Empty => continue,
+                };
+
+                // World -> screen. Vertical: level ground line maps to the
+                // drawn ground strip.
+                let sx = screen_rect.min.x + (tx as f32 * tile_px) - self.game_state.camera_x;
+                let tile_top_world = ty as f32 * tile_px;
+                let sy = ground_screen_y + (tile_top_world - level_ground_y);
+
+                let tile_rect = egui::Rect::from_min_size(
+                    egui::pos2(sx, sy),
+                    egui::vec2(tile_px, tile_px),
+                );
+                painter.rect_filled(tile_rect, 0.0, color);
+
+                // Outline solid tiles so they read as distinct objects.
+                if tile.solid {
+                    painter.rect_stroke(
+                        tile_rect,
+                        0.0,
+                        egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(40, 20, 10)),
+                    );
+                }
+            }
+        }
     }
 
     fn draw_player(&self, painter: &egui::Painter, screen_rect: egui::Rect) {

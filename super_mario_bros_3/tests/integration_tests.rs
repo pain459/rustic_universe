@@ -385,4 +385,80 @@ mod tests {
             game.player.position.x - settled_x
         );
     }
+
+    /// The level must contain actual geometry, not just a flat ground plane.
+    #[test]
+    fn test_level_has_content() {
+        use super_mario_bros_3::levels::TileType;
+
+        let level = Level::new(1, 1);
+
+        let mut counts = std::collections::HashMap::new();
+        for tile in &level.tiles {
+            *counts.entry(tile.tile_type).or_insert(0usize) += 1;
+        }
+
+        assert!(
+            counts.get(&TileType::Ground).copied().unwrap_or(0) > 0,
+            "level should have ground"
+        );
+        assert!(
+            counts.get(&TileType::Brick).copied().unwrap_or(0) > 0,
+            "level should have brick platforms"
+        );
+        assert!(
+            counts.get(&TileType::QuestionBlock).copied().unwrap_or(0) > 0,
+            "level should have question blocks"
+        );
+        assert!(
+            counts.get(&TileType::Pipe).copied().unwrap_or(0) > 0,
+            "level should have pipes"
+        );
+        assert!(
+            counts.get(&TileType::HardBlock).copied().unwrap_or(0) > 0,
+            "level should have a staircase"
+        );
+    }
+
+    /// The level must have gaps the player can fall into.
+    #[test]
+    fn test_level_has_gaps() {
+        let level = Level::new(1, 1);
+
+        // The gap at tiles 24-27 should be open all the way down.
+        for x in 24..=27 {
+            for y in (level.height - 2)..level.height {
+                assert!(
+                    !level.is_solid(x, y),
+                    "gap tile ({}, {}) should be open",
+                    x,
+                    y
+                );
+            }
+        }
+    }
+
+    /// Solid geometry must actually block: a tile above the ground must be
+    /// reported solid so collision can act on it.
+    #[test]
+    fn test_level_solid_tiles_are_detectable() {
+        let level = Level::new(1, 1);
+
+        // Ground is solid.
+        assert!(level.is_solid(0, level.height - 1));
+        assert!(level.is_solid(0, level.height - 2));
+
+        // Sky is empty.
+        assert!(!level.is_solid(0, 0));
+
+        // A pipe tile is solid.
+        let mut found_pipe = false;
+        for tile in &level.tiles {
+            if tile.tile_type == super_mario_bros_3::levels::TileType::Pipe {
+                assert!(tile.solid, "pipe tiles must be solid");
+                found_pipe = true;
+            }
+        }
+        assert!(found_pipe, "expected at least one pipe tile");
+    }
 }

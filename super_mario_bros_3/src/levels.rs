@@ -15,7 +15,7 @@ pub enum LevelType {
 }
 
 /// Tile type
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TileType {
     Empty,
     Ground,
@@ -90,7 +90,7 @@ impl Level {
             }
         }
 
-        Self {
+        let mut level = Self {
             world,
             level,
             level_type: LevelType::Overworld,
@@ -99,6 +99,82 @@ impl Level {
             height,
             bg_color: (100, 150, 255), // Sky blue
             rom_data: None,
+        };
+
+        level.build_world_1_1();
+        level
+    }
+
+    /// Lay out a playable World 1-1 style level: gaps to jump, floating
+    /// platforms, question blocks, pipes, and a staircase.
+    fn build_world_1_1(&mut self) {
+        // Gaps in the ground the player must jump over.
+        let gaps: &[(u32, u32)] = &[(24, 27), (46, 49), (70, 74)];
+        for &(start, end) in gaps {
+            for x in start..=end {
+                for y in (self.height - 2)..self.height {
+                    if let Some(tile) = self.tiles.get_mut((y * self.width + x) as usize) {
+                        tile.tile_type = TileType::Empty;
+                        tile.solid = false;
+                    }
+                }
+            }
+        }
+
+        // Floating brick platforms: (x, tile_row, width)
+        let platforms: &[(u32, u32, u32)] = &[
+            (12, 9, 4),
+            (32, 8, 5),
+            (56, 9, 4),
+            (84, 8, 6),
+            (110, 9, 4),
+        ];
+        for &(x, y, w) in platforms {
+            for dx in 0..w {
+                if let Some(tile) = self.tiles.get_mut(((y * self.width) + (x + dx)) as usize) {
+                    tile.tile_type = TileType::Brick;
+                    tile.solid = true;
+                }
+            }
+        }
+
+        // Question blocks (contain coins / power-ups).
+        let question_blocks: &[(u32, u32)] = &[(16, 9), (36, 8), (60, 9), (88, 8), (114, 9)];
+        for &(x, y) in question_blocks {
+            if let Some(tile) = self.tiles.get_mut(((y * self.width) + x) as usize) {
+                tile.tile_type = TileType::QuestionBlock;
+                tile.solid = true;
+            }
+        }
+
+        // Pipes of varying height, two tiles wide.
+        let pipes: &[(u32, u32)] = &[(40, 3), (64, 4), (96, 3), (130, 5)];
+        for &(x, pipe_height) in pipes {
+            let top_row = self.height - 2 - pipe_height;
+            for dy in 0..pipe_height {
+                let y = top_row + dy;
+                for dx in 0..2 {
+                    if let Some(tile) =
+                        self.tiles.get_mut(((y * self.width) + (x + dx)) as usize)
+                    {
+                        tile.tile_type = TileType::Pipe;
+                        tile.solid = true;
+                    }
+                }
+            }
+        }
+
+        // Staircase near the end of the level.
+        let stair_base_x = 150;
+        for step in 0..8u32 {
+            for dy in 0..=step {
+                let y = (self.height - 3) - dy;
+                let x = stair_base_x + step;
+                if let Some(tile) = self.tiles.get_mut(((y * self.width) + x) as usize) {
+                    tile.tile_type = TileType::HardBlock;
+                    tile.solid = true;
+                }
+            }
         }
     }
 
