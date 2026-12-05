@@ -1,27 +1,6 @@
-//! Level Data
+//! Level Management
 //! 
-//! Level layouts, tile maps, and level progression.
-
-/// Level data
-#[derive(Debug, Clone)]
-pub struct Level {
-    /// World number
-    pub world: u8,
-    /// Level number
-    pub level: u8,
-    /// Level type (overworld, underground, underwater, etc.)
-    pub level_type: LevelType,
-    /// Tile map data
-    pub tiles: Vec<u8>,
-    /// Enemy spawn data
-    pub enemies: Vec<EnemySpawn>,
-    /// Item locations
-    pub items: Vec<ItemSpawn>,
-    /// Level width (in tiles)
-    pub width: u16,
-    /// Level height (in tiles)
-    pub height: u16,
-}
+//! Level loading, tile maps, and level data.
 
 /// Level type
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,40 +12,114 @@ pub enum LevelType {
     Bonus,
 }
 
-/// Enemy spawn data
-#[derive(Debug, Clone)]
-pub struct EnemySpawn {
-    /// Enemy type
-    pub enemy_type: u8,
-    /// X position
-    pub x: u16,
-    /// Y position
-    pub y: u16,
+/// Tile type
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TileType {
+    Empty,
+    Ground,
+    Brick,
+    QuestionBlock,
+    HardBlock,
+    Pipe,
+    Coin,
+    Platform,
+    Water,
+    Lava,
 }
 
-/// Item spawn data
-#[derive(Debug, Clone)]
-pub struct ItemSpawn {
-    /// Item type
-    pub item_type: u8,
-    /// X position
-    pub x: u16,
-    /// Y position
-    pub y: u16,
+/// A single tile in the level
+#[derive(Debug, Clone, Copy)]
+pub struct Tile {
+    pub tile_type: TileType,
+    pub x: u32,
+    pub y: u32,
+    pub solid: bool,
+}
+
+/// Level data
+pub struct Level {
+    /// World number
+    pub world: u8,
+    /// Level number
+    pub level: u8,
+    /// Level type
+    pub level_type: LevelType,
+    /// Tile map (width * height)
+    pub tiles: Vec<Tile>,
+    /// Level width in tiles
+    pub width: u32,
+    /// Level height in tiles
+    pub height: u32,
+    /// Background color
+    pub bg_color: (u8, u8, u8),
 }
 
 impl Level {
     /// Create a new level
-    pub fn new(world: u8, level: u8, level_type: LevelType) -> Self {
+    pub fn new(world: u8, level: u8) -> Self {
+        let width = 200; // Tiles
+        let height = 15;  // Tiles
+        
+        let mut tiles = Vec::with_capacity((width * height) as usize);
+        
+        // Fill with empty tiles
+        for y in 0..height {
+            for x in 0..width {
+                tiles.push(Tile {
+                    tile_type: TileType::Empty,
+                    x,
+                    y,
+                    solid: false,
+                });
+            }
+        }
+        
+        // Add ground
+        for x in 0..width {
+            for y in (height - 2)..height {
+                if let Some(tile) = tiles.get_mut((y * width + x) as usize) {
+                    tile.tile_type = TileType::Ground;
+                    tile.solid = true;
+                }
+            }
+        }
+        
         Self {
             world,
             level,
-            level_type,
-            tiles: Vec::new(),
-            enemies: Vec::new(),
-            items: Vec::new(),
-            width: 256,
-            height: 16,
+            level_type: LevelType::Overworld,
+            tiles,
+            width,
+            height,
+            bg_color: (100, 150, 255), // Sky blue
         }
+    }
+    
+    /// Get tile at position
+    pub fn get_tile(&self, x: u32, y: u32) -> Option<&Tile> {
+        if x < self.width && y < self.height {
+            self.tiles.get((y * self.width + x) as usize)
+        } else {
+            None
+        }
+    }
+    
+    /// Check if tile is solid
+    pub fn is_solid(&self, x: u32, y: u32) -> bool {
+        self.get_tile(x, y).map_or(false, |tile| tile.solid)
+    }
+    
+    /// Get tile at world position
+    pub fn get_tile_at_world(&self, world_x: f32, world_y: f32) -> Option<&Tile> {
+        let tile_size = 16.0; // Assuming 16x16 tiles
+        let x = (world_x / tile_size) as u32;
+        let y = (world_y / tile_size) as u32;
+        self.get_tile(x, y)
+    }
+}
+
+impl Default for Level {
+    fn default() -> Self {
+        Self::new(1, 1)
     }
 }

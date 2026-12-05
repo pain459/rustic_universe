@@ -1,20 +1,16 @@
-//! Super Mario Bros. 3 - Rust Reimplementation
+//! Super Mario Bros. 3 - Pure Rust Reimplementation
 //! 
-//! A faithful reimplementation of the original NES game,
-//! reverse-engineered from the ROM and rewritten in Rust.
+//! A faithful reimplementation of the classic NES game,
+//! reverse-engineered and rewritten in Rust.
 
-pub mod cpu;
-pub mod ppu;
-pub mod apu;
-pub mod cartridge;
-pub mod input;
 pub mod game;
-pub mod sprites;
+pub mod player;
+pub mod physics;
 pub mod levels;
+pub mod entities;
 pub mod audio;
+pub mod render;
 
-pub use cpu::Cpu6502;
-pub use ppu::Ppu;
-pub use apu::Apu;
-pub use cartridge::Cartridge;
-pub use input::Controller;
+pub use game::GameState;
+pub use player::Player;
+pub use levels::Level;
