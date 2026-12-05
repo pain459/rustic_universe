@@ -114,8 +114,7 @@ pub fn app() -> App {
             car::drive_car,
             pedestrian::move_pedestrian,
             camera::update_camera,
-        )
-            .chain(),
+        ),
     );
 
     app
