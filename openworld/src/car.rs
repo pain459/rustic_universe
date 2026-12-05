@@ -67,7 +67,7 @@ pub fn drive_car(
     car_ref: Res<CarRef>,
     bodies: Query<&RigidBody>,
     velocities: Query<&Velocity>,
-    mut transforms: Query<&mut Transform>,
+    mut transforms: Query<&mut Transform, Without<crate::camera::CameraMarker>>,
 ) {
     if *mode != PlayerMode::Driving {
         return;
