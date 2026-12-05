@@ -79,7 +79,6 @@ pub fn parse_level_object(data: &[u8]) -> Option<(LevelObject, usize)> {
     
     // First byte contains domain (3 bits) and ID (8 bits)
     // Format: dddy_yyyy xxxx_xxxx iiii_iiii [4444_4444]
-    let _byte0 = data[0];
     let byte1 = data[1];
     let byte2 = data[2];
     

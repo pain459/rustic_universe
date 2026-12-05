@@ -30,7 +30,7 @@ impl SuperMarioApp {
 }
 
 impl eframe::App for SuperMarioApp {
-    fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         // Fixed timestep game loop (60 FPS)
         const FIXED_TIMESTEP: f32 = 1.0 / 60.0;
         const MAX_FRAMES: usize = 5; // Prevent spiral of death
@@ -50,7 +50,7 @@ impl eframe::App for SuperMarioApp {
         }
 
         // Render
-        self.renderer.render(ctx, frame);
+        self.renderer.render(ctx, _frame);
 
         // Request repaint for smooth animation
         ctx.request_repaint();
@@ -68,6 +68,6 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "Super Mario Bros. 3",
         options,
-        Box::new(|_cc| Box::new(SuperMarioApp::new())),
+        Box::new(|_cc| Ok(Box::new(SuperMarioApp::new()))),
     )
 }
