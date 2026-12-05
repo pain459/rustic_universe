@@ -62,6 +62,7 @@ export interface GameState {
   mario_y: number;
   mario_velocity: number;
   on_ground: boolean;
+  jump_held: boolean;
   speed: number;
   scroll_offset: number;
   score: number;
@@ -127,6 +128,7 @@ export function newGame(seed?: number): GameState {
     mario_y: GROUND_Y - MARIO_HEIGHT,
     mario_velocity: 0,
     on_ground: true,
+    jump_held: false,
     speed: BASE_SPEED,
     scroll_offset: 0,
     score: 0,
@@ -165,7 +167,12 @@ export function jump(state: GameState): void {
   if (state.on_ground && !state.game_over) {
     state.mario_velocity = JUMP_VELOCITY;
     state.on_ground = false;
+    state.jump_held = true;
   }
+}
+
+export function releaseJump(state: GameState): void {
+  state.jump_held = false;
 }
 
 export function update(state: GameState): void {
@@ -181,7 +188,7 @@ export function update(state: GameState): void {
   // Update Mario's vertical position (gravity).
   if (!state.on_ground) {
     // Use different gravity based on whether jump is held.
-    const gravity = state.mario_velocity < 0 ? GRAVITY : GRAVITY_RELEASED;
+    const gravity = state.jump_held && state.mario_velocity < 0 ? GRAVITY : GRAVITY_RELEASED;
     state.mario_velocity += gravity;
     
     // Cap at terminal velocity.

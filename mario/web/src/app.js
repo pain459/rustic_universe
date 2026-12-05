@@ -65,6 +65,7 @@ function newGame(seed) {
     mario_y: GROUND_Y - MARIO_HEIGHT,
     mario_velocity: 0,
     on_ground: true,
+    jump_held: false,
     speed: BASE_SPEED,
     scroll_offset: 0,
     score: 0,
@@ -100,7 +101,11 @@ function jump(state) {
   if (state.on_ground && !state.game_over) {
     state.mario_velocity = JUMP_VELOCITY;
     state.on_ground = false;
+    state.jump_held = true;
   }
+}
+function releaseJump(state) {
+  state.jump_held = false;
 }
 function update(state) {
   if (state.game_over) return;
@@ -108,7 +113,7 @@ function update(state) {
   state.scroll_offset += state.speed;
   state.distance += state.speed;
   if (!state.on_ground) {
-    const gravity = state.mario_velocity < 0 ? GRAVITY : GRAVITY_RELEASED;
+    const gravity = state.jump_held && state.mario_velocity < 0 ? GRAVITY : GRAVITY_RELEASED;
     state.mario_velocity += gravity;
     if (state.mario_velocity > TERMINAL_VELOCITY) {
       state.mario_velocity = TERMINAL_VELOCITY;
@@ -461,6 +466,7 @@ export {
   Xorshift128Plus,
   jump,
   newGame,
+  releaseJump,
   render,
   reset,
   update

@@ -196,6 +196,8 @@ pub struct GameState {
     pub mario_velocity: f32,
     /// Whether Mario is on the ground.
     pub on_ground: bool,
+    /// Whether jump button is held (for variable jump height).
+    pub jump_held: bool,
     /// Current scroll speed.
     pub speed: f32,
     /// World scroll offset.
@@ -235,6 +237,7 @@ impl GameState {
             mario_y: GROUND_Y - MARIO_HEIGHT,
             mario_velocity: 0.0,
             on_ground: true,
+            jump_held: false,
             speed: BASE_SPEED,
             scroll_offset: 0.0,
             score: 0,
@@ -259,7 +262,13 @@ impl GameState {
         if self.on_ground && !self.game_over {
             self.mario_velocity = JUMP_VELOCITY;
             self.on_ground = false;
+            self.jump_held = true; // Track if jump button is held.
         }
+    }
+
+    /// Release jump (for variable jump height).
+    pub fn release_jump(&mut self) {
+        self.jump_held = false;
     }
 
     /// Update game state (one frame).
@@ -278,7 +287,7 @@ impl GameState {
         // Update Mario's vertical position (gravity).
         if !self.on_ground {
             // Use different gravity based on whether jump is held.
-            let gravity = if self.mario_velocity < 0.0 {
+            let gravity = if self.jump_held && self.mario_velocity < 0.0 {
                 GRAVITY // Holding jump: lower gravity for higher jumps.
             } else {
                 GRAVITY_RELEASED // Released: higher gravity for faster fall.
