@@ -385,7 +385,7 @@ export function reset(state: GameState): void {
 
 // ─── Canvas renderer ─────────────────────────────────────────────────────────
 
-const CELL_SIZE = 30;
+const CELL_SIZE = 24;
 const COLORS: Record<PieceType, string> = {
   I: "#00f0f0",
   O: "#f0f000",
@@ -402,25 +402,34 @@ type Ctx2D = {
   fillStyle: string;
   strokeStyle: string;
   lineWidth: number;
+  font: string;
+  fillText(text: string, x: number, y: number): void;
+  textAlign: string;
 };
 
 export function render(ctx: Ctx2D, state: GameState): void {
-  // Clear.
-  ctx.fillStyle = "#161b22";
+  // Clear with dark background.
+  ctx.fillStyle = "#0f0f23";
   ctx.fillRect(0, 0, COLS * CELL_SIZE, ROWS * CELL_SIZE);
 
-  // Board cells.
+  // Draw grid lines (subtle).
+  ctx.strokeStyle = "#1a1a2e";
+  ctx.lineWidth = 1;
+  for (let row = 0; row <= ROWS; row++) {
+    ctx.strokeRect(0, row * CELL_SIZE, COLS * CELL_SIZE, 0);
+  }
+  for (let col = 0; col <= COLS; col++) {
+    ctx.strokeRect(col * CELL_SIZE, 0, 0, ROWS * CELL_SIZE);
+  }
+
+  // Board cells with 8-bit style (solid fill + border).
   for (let row = 0; row < ROWS; row++) {
     for (let col = 0; col < COLS; col++) {
       const cell = state.board.cells[row][col];
       if (cell !== 0) {
         const types: PieceType[] = ["I", "O", "T", "S", "Z", "J", "L"];
         const kind = types[cell - 1];
-        ctx.fillStyle = COLORS[kind];
-        ctx.fillRect(col * CELL_SIZE, row * CELL_SIZE, CELL_SIZE, CELL_SIZE);
-        ctx.strokeStyle = "#0d1117";
-        ctx.lineWidth = 1;
-        ctx.strokeRect(col * CELL_SIZE, row * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+        drawRetroCell(ctx, col * CELL_SIZE, row * CELL_SIZE, COLORS[kind]);
       }
     }
   }
@@ -429,22 +438,33 @@ export function render(ctx: Ctx2D, state: GameState): void {
   if (state.current) {
     const shape = pieceShape(state.current.kind, state.current.rot);
     const color = COLORS[state.current.kind];
-    ctx.fillStyle = color;
     for (let r = 0; r < 4; r++) {
       for (let c = 0; c < 4; c++) {
         if (shape[r][c] === 1) {
           const boardRow = state.current.row + r;
           const boardCol = state.current.col + c;
           if (inBounds(state.board, boardRow, boardCol)) {
-            ctx.fillRect(boardCol * CELL_SIZE, boardRow * CELL_SIZE, CELL_SIZE, CELL_SIZE);
-            ctx.strokeStyle = "#0d1117";
-            ctx.lineWidth = 1;
-            ctx.strokeRect(boardCol * CELL_SIZE, boardRow * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+            drawRetroCell(ctx, boardCol * CELL_SIZE, boardRow * CELL_SIZE, color);
           }
         }
       }
     }
   }
+}
+
+function drawRetroCell(ctx: Ctx2D, x: number, y: number, color: string): void {
+  const inset = 2;
+  // Main fill.
+  ctx.fillStyle = color;
+  ctx.fillRect(x + inset, y + inset, CELL_SIZE - inset * 2, CELL_SIZE - inset * 2);
+  // Highlight (top-left).
+  ctx.fillStyle = "rgba(255, 255, 255, 0.3)";
+  ctx.fillRect(x + inset, y + inset, CELL_SIZE - inset * 2, 3);
+  ctx.fillRect(x + inset, y + inset, 3, CELL_SIZE - inset * 2);
+  // Shadow (bottom-right).
+  ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
+  ctx.fillRect(x + inset, y + CELL_SIZE - inset - 3, CELL_SIZE - inset * 2, 3);
+  ctx.fillRect(x + CELL_SIZE - inset - 3, y + inset, 3, CELL_SIZE - inset * 2);
 }
 
 // ─── UI wiring (browser only) ────────────────────────────────────────────────
@@ -463,6 +483,7 @@ function init(): void {
 
   let state = newGame();
   let paused = false;
+  let started = false;
   let last = performance.now();
 
   function showOverlay(title: string, msg: string): void {
@@ -475,6 +496,13 @@ function init(): void {
   }
 
   function onKey(e: KeyboardEvent): void {
+    // Start game on any key if not started.
+    if (!started) {
+      started = true;
+      hideOverlay();
+      return;
+    }
+
     if (e.code === "KeyP") {
       paused = !paused;
       if (paused) {
@@ -494,6 +522,12 @@ function init(): void {
       e.preventDefault();
       hardDrop(state);
     } else if (e.code === "KeyC") holdPiece(state);
+    else if (e.code === "KeyR" && !state.current) {
+      // Restart on R when game over.
+      reset(state);
+      started = true;
+      hideOverlay();
+    }
   }
 
   document.addEventListener("keydown", onKey);
@@ -503,7 +537,8 @@ function init(): void {
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
 
-    if (!paused && state.current) {
+    // Only step if game is started and not paused.
+    if (started && !paused && state.current) {
       step(state);
     }
 
@@ -512,7 +547,7 @@ function init(): void {
     linesEl.textContent = String(state.lines);
     levelEl.textContent = String(state.level);
 
-    if (!state.current) {
+    if (!state.current && started) {
       showOverlay("Game Over", `Score ${state.score} — press R to restart`);
     }
 
