@@ -11,6 +11,7 @@ pub mod entities;
 pub mod audio;
 pub mod render;
 pub mod egui_renderer;
+pub mod level_data;
 
 pub use game::GameState;
 pub use player::Player;

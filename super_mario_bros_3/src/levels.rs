@@ -2,6 +2,8 @@
 //!
 //! Level loading, tile maps, and level data.
 
+use crate::level_data::LevelData;
+
 /// Level type
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LevelType {
@@ -53,6 +55,8 @@ pub struct Level {
     pub height: u32,
     /// Background color
     pub bg_color: (u8, u8, u8),
+    /// Extracted level data from ROM
+    pub rom_data: Option<LevelData>,
 }
 
 impl Level {
@@ -93,7 +97,19 @@ impl Level {
             width,
             height,
             bg_color: (100, 150, 255), // Sky blue
+            rom_data: None,
         }
+    }
+
+    /// Create a level from extracted ROM data
+    pub fn from_rom_data(world: u8, level: u8, data: LevelData) -> Self {
+        let mut level = Self::new(world, level);
+        level.rom_data = Some(data);
+        
+        // TODO: Convert ROM objects to tiles
+        // This would involve parsing the object data and creating appropriate tiles
+        
+        level
     }
 
     /// Get tile at position
