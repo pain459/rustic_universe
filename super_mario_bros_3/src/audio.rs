@@ -2,10 +2,7 @@
 //!
 //! Music and sound effects using rodio.
 
-use rodio::{Decoder, OutputStream, OutputStreamHandle, Sink};
-use std::fs::File;
-use std::io::BufReader;
-use std::path::Path;
+use rodio::{OutputStream, OutputStreamHandle, Sink};
 
 /// Audio system
 pub struct AudioSystem {
@@ -22,6 +19,7 @@ pub struct AudioSystem {
     /// Audio output stream
     _stream: Option<OutputStream>,
     /// Output stream handle
+    #[allow(dead_code)]
     stream_handle: Option<OutputStreamHandle>,
     /// Music sink
     music_sink: Option<Sink>,
@@ -31,6 +29,7 @@ pub struct AudioSystem {
 
 impl AudioSystem {
     /// Create a new audio system
+    #[must_use]
     pub fn new() -> Self {
         // Try to initialize audio
         let (stream, stream_handle) = match OutputStream::try_default() {
@@ -59,18 +58,6 @@ impl AudioSystem {
 
         // For now, just print - in a real implementation, you'd load actual sound files
         println!("Playing SFX {}", sfx_id);
-        
-        // Example of how to play a sound file:
-        // if let Some(handle) = &self.stream_handle {
-        //     if let Ok(file) = File::open(format!("assets/sfx_{}.wav", sfx_id)) {
-        //         if let Ok(source) = Decoder::new(BufReader::new(file)) {
-        //             if let Ok(sink) = Sink::try_new(handle) {
-        //                 sink.append(source);
-        //                 sink.play();
-        //             }
-        //         }
-        //     }
-        // }
     }
     
     /// Start music
@@ -80,19 +67,6 @@ impl AudioSystem {
         
         // For now, just print - in a real implementation, you'd load actual music files
         println!("Playing music track {}", track);
-        
-        // Example of how to play a music file:
-        // if let Some(handle) = &self.stream_handle {
-        //     if let Ok(file) = File::open(format!("assets/music_{}.wav", track)) {
-        //         if let Ok(source) = Decoder::new(BufReader::new(file)) {
-        //             if let Ok(sink) = Sink::try_new(handle) {
-        //                 sink.append(source);
-        //                 sink.play();
-        //                 self.music_sink = Some(sink);
-        //             }
-        //         }
-        //     }
-        // }
     }
     
     /// Stop music

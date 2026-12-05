@@ -129,6 +129,7 @@ pub struct World {
 }
 
 impl World {
+    #[must_use]
     pub fn new() -> Self {
         Self { entities: Vec::new() }
     }

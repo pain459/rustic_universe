@@ -81,6 +81,7 @@ pub struct Player {
 
 impl Player {
     /// Create a new player
+    #[must_use]
     pub fn new() -> Self {
         Self {
             position: Vec2::new(100.0, 200.0),

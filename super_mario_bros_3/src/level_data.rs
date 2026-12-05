@@ -82,10 +82,10 @@ pub fn parse_level_object(data: &[u8]) -> Option<(LevelObject, usize)> {
     let byte1 = data[1];
     let byte2 = data[2];
     
-    // Extract domain (top 3 bits of byte0)
+    // Extract domain (top 3 bits of first byte)
     let domain = (data[0] >> 5) & 0x07;
     
-    // Extract Y position (bottom 5 bits of byte0)
+    // Extract Y position (bottom 5 bits of first byte)
     let y = data[0] & 0x1F;
     
     // X position is byte1
@@ -137,7 +137,6 @@ pub fn parse_jump_object(data: &[u8]) -> Option<(JumpObject, usize)> {
     
     // Format: dddu_ssss aaaa_yyyy xxxx_xxxx
     // Domain is always 7 (111 in binary)
-    let byte0 = data[0];
     let byte1 = data[1];
     let byte2 = data[2];
     

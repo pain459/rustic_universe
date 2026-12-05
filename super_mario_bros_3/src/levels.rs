@@ -61,6 +61,7 @@ pub struct Level {
 
 impl Level {
     /// Create a new level
+    #[must_use]
     pub fn new(world: u8, level: u8) -> Self {
         let width = 200; // Tiles
         let height = 15; // Tiles

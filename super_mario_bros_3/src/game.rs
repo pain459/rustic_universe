@@ -40,6 +40,7 @@ pub enum GameStateEnum {
 
 impl GameState {
     /// Create a new game state
+    #[must_use]
     pub fn new() -> Self {
         Self {
             player: Player::new(),
@@ -104,7 +105,13 @@ impl GameState {
         if dt > 0.0 {
             let timer_decrement = dt * 2.0; // Adjust speed
             if timer_decrement >= 1.0 {
-                self.time_remaining = self.time_remaining.saturating_sub(timer_decrement as u16);
+                // Convert f32 to u16 safely
+                let decrement_u16 = if timer_decrement > u16::MAX as f32 {
+                    u16::MAX
+                } else {
+                    timer_decrement as u16
+                };
+                self.time_remaining = self.time_remaining.saturating_sub(decrement_u16);
 
                 // Time's up!
                 if self.time_remaining == 0 {
