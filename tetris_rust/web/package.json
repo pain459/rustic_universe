@@ -1,0 +1,16 @@
+{
+  "name": "tetris_rust-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/app.ts --bundle --outfile=dist/app.js --sourcemap",
+    "dev": "esbuild src/app.ts --bundle --outfile=dist/app.js --sourcemap --watch --serve=8089",
+    "test": "node --experimental-vm-modules test/run-tests.ts",
+    "serve": "http-server dist -p 8089"
+  },
+  "devDependencies": {
+    "esbuild": "^0.20.0",
+    "http-server": "^14.1.1"
+  }
+}

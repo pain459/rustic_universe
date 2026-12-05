@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tetris Rust</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: 'Courier New', monospace;
+      background: #1a1a1a;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    
+    h1 {
+      margin: 0 0 20px 0;
+      font-size: 2em;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    }
+    
+    .game-container {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+    }
+    
+    #game-canvas {
+      border: 3px solid #444;
+      background: #000;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      min-width: 150px;
+    }
+    
+    .panel {
+      background: #2a2a2a;
+      padding: 15px;
+      border-radius: 5px;
+      border: 2px solid #444;
+    }
+    
+    .panel h2 {
+      margin: 0 0 10px 0;
+      font-size: 1.2em;
+      color: #0ff;
+    }
+    
+    .panel p {
+      margin: 5px 0;
+      font-size: 1.1em;
+    }
+    
+    .controls {
+      font-size: 0.9em;
+      line-height: 1.6;
+    }
+    
+    .controls kbd {
+      background: #444;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-family: monospace;
+    }
+    
+    button {
+      background: #0ff;
+      color: #000;
+      border: none;
+      padding: 10px 20px;
+      font-size: 1em;
+      font-weight: bold;
+      cursor: pointer;
+      border-radius: 5px;
+      font-family: 'Courier New', monospace;
+    }
+    
+    button:hover {
+      background: #0dd;
+    }
+    
+    button:active {
+      background: #0bb;
+    }
+  </style>
+</head>
+<body>
+  <h1>TETRIS RUST</h1>
+  
+  <div class="game-container">
+    <canvas id="game-canvas" width="300" height="600"></canvas>
+    
+    <div class="side-panel">
+      <div class="panel">
+        <h2>SCORE</h2>
+        <p id="score">0</p>
+      </div>
+      
+      <div class="panel">
+        <h2>LINES</h2>
+        <p id="lines">0</p>
+      </div>
+      
+      <div class="panel">
+        <h2>LEVEL</h2>
+        <p id="level">1</p>
+      </div>
+      
+      <div class="panel">
+        <h2>NEXT</h2>
+        <canvas id="next-canvas" width="100" height="100"></canvas>
+      </div>
+      
+      <div class="panel">
+        <h2>HOLD</h2>
+        <canvas id="hold-canvas" width="100" height="100"></canvas>
+      </div>
+      
+      <button id="new-game">NEW GAME</button>
+      
+      <div class="panel controls">
+        <h2>CONTROLS</h2>
+        <p><kbd>←</kbd> <kbd>→</kbd> Move</p>
+        <p><kbd>↓</kbd> Soft drop</p>
+        <p><kbd>↑</kbd> Rotate</p>
+        <p><kbd>Space</kbd> Hard drop</p>
+        <p><kbd>C</kbd> Hold</p>
+        <p><kbd>P</kbd> Pause</p>
+      </div>
+    </div>
+  </div>
+  
+  <script type="module" src="../dist/app.js"></script>
+</body>
+</html>

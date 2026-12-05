@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["2048", "flappy_bird", "markdown_editor", "mario", "password_generator", "scientific_calculator", "sudoku", "tetris", "unit_converter"]
+members = ["2048", "flappy_bird", "markdown_editor", "mario", "password_generator", "scientific_calculator", "sudoku", "tetris", "tetris_rust", "unit_converter"]
 
 [workspace.package]
 version = "0.1.0"
