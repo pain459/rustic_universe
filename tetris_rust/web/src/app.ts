@@ -527,8 +527,10 @@ function newGame(): void {
 }
 
 // Initialize
-document.addEventListener('keydown', handleKeyDown);
-document.getElementById('new-game')!.addEventListener('click', newGame);
-
-// Start game loop
-requestAnimationFrame(gameLoop);
+document.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('keydown', handleKeyDown);
+  document.getElementById('new-game')!.addEventListener('click', newGame);
+  
+  // Start game loop
+  requestAnimationFrame(gameLoop);
+});

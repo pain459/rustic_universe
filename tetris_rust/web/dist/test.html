@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Tetris Test</title>
+</head>
+<body>
+  <h1>Tetris Rust Test</h1>
+  <canvas id="game-canvas" width="300" height="600"></canvas>
+  <canvas id="next-canvas" width="100" height="100"></canvas>
+  <canvas id="hold-canvas" width="100" height="100"></canvas>
+  <p>Score: <span id="score">0</span></p>
+  <p>Lines: <span id="lines">0</span></p>
+  <p>Level: <span id="level">1</span></p>
+  <button id="new-game">New Game</button>
+  
+  <script type="module">
+    import { createGameState, step, renderGame, renderPiece, updateUI } from './dist/app.js';
+    
+    console.log('Module loaded successfully');
+    
+    const gameState = createGameState();
+    console.log('Game state created:', gameState);
+    
+    const gameCanvas = document.getElementById('game-canvas');
+    const nextCanvas = document.getElementById('next-canvas');
+    const holdCanvas = document.getElementById('hold-canvas');
+    
+    function render() {
+      renderGame(gameCanvas, gameState);
+      renderPiece(nextCanvas, gameState.next);
+      renderPiece(holdCanvas, gameState.hold);
+      updateUI(gameState);
+    }
+    
+    render();
+    console.log('Initial render complete');
+    
+    // Test step function
+    setInterval(() => {
+      step(gameState);
+      render();
+    }, 1000);
+  </script>
+</body>
+</html>

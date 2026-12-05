@@ -435,8 +435,10 @@
     gameState = createGameState();
     render();
   }
-  document.addEventListener("keydown", handleKeyDown);
-  document.getElementById("new-game").addEventListener("click", newGame);
-  requestAnimationFrame(gameLoop);
+  document.addEventListener("DOMContentLoaded", () => {
+    document.addEventListener("keydown", handleKeyDown);
+    document.getElementById("new-game").addEventListener("click", newGame);
+    requestAnimationFrame(gameLoop);
+  });
 })();
 //# sourceMappingURL=app.js.map
