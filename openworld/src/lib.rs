@@ -80,7 +80,6 @@ pub fn app() -> App {
         .init_resource::<input::InputState>();
 
     // Startup: build the world, then the actors, then the camera.
-    // Chain them to avoid conflicting mutable access to Assets resources.
     app.add_systems(
         Startup,
         (

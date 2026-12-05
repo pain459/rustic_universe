@@ -31,7 +31,6 @@ pub fn spawn_car(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
-    _car_ref: Res<CarRef>,
 ) {
     let mesh_handle = meshes.add(Cuboid::new(CAR_W, CAR_H, CAR_L).mesh().build());
     let material_handle = materials.add(StandardMaterial {
@@ -49,6 +48,10 @@ pub fn spawn_car(
             Collider::cuboid(CAR_W / 2.0, CAR_H / 2.0, CAR_L / 2.0),
             LockedAxes::TRANSLATION_LOCKED_X | LockedAxes::TRANSLATION_LOCKED_Z,
         ));
+
+    // Note: CarRef.entity is not set here because we can't mutate it without
+    // ResMut<CarRef>, which would conflict with other systems. The mode switch
+    // system will need to find the car entity by querying for it.
 }
 
 /// Applies throttle, brake, and steering to the car.
