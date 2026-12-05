@@ -61,6 +61,7 @@ impl SuperMarioApp {
 
             // Draw HUD
             self.draw_hud(ui);
+            self.draw_debug(ui);
         });
 
         // Handle input
@@ -188,6 +189,21 @@ impl SuperMarioApp {
             ui.label(format!("Time: {}", self.game_state.time_remaining));
             ui.separator();
             ui.label(format!("World {}:{}", self.game_state.level.world, self.game_state.level.level));
+        });
+    }
+
+    /// Debug overlay showing live game state, so we can see what the engine
+    /// is actually doing without needing to observe the window.
+    fn draw_debug(&self, ui: &mut egui::Ui) {
+        let p = &self.game_state.player;
+        ui.group(|ui| {
+            ui.label(format!("state: {:?}", self.game_state.state));
+            ui.label(format!("pos: ({:.1}, {:.1})", p.position.x, p.position.y));
+            ui.label(format!("vel: ({:.1}, {:.1})", p.velocity.x, p.velocity.y));
+            ui.label(format!("on_ground: {}", p.on_ground));
+            ui.label(format!("facing: {}", p.facing));
+            ui.label(format!("camera_x: {:.1}", self.game_state.camera_x));
+            ui.label(format!("anim: {:?}", p.animation));
         });
     }
 
