@@ -84,11 +84,10 @@ pub fn app() -> App {
         Startup,
         (
             city::spawn_city,
-            car::spawn_car,
-            pedestrian::spawn_pedestrian,
+            |world: &mut World| { car::spawn_car(world); },
+            |world: &mut World| { pedestrian::spawn_pedestrian(world); },
             camera::spawn_camera,
-        )
-            .chain(),
+        ),
     );
 
     // Per-frame: read input, then simulate, then update the camera.

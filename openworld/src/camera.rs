@@ -34,10 +34,10 @@ pub fn update_camera(
     mut cameras: Query<&mut Transform, With<CameraMarker>>,
     targets: Query<&Transform, With<PlayerControlled>>,
 ) {
-    let Ok(cam_tf) = cameras.get_single_mut() else {
+    let Ok(cam_tf) = cameras.single_mut() else {
         return;
     };
-    let Ok(target_tf) = targets.get_single() else {
+    let Ok(target_tf) = targets.single() else {
         return;
     };
 
@@ -51,7 +51,8 @@ pub fn update_camera(
     // Smooth look-at by rotating toward the target.
     let to_target = desired_look - cam_tf.translation;
     if to_target.length_squared() > 0.01 {
-        let desired_quat = -to_target.to_quat();
+        // In bevy 0.20, use Quat::from_rotation_arc or similar.
+        let desired_quat = Quat::from_rotation_arc(Vec3::Z, to_target.normalize());
         cam_tf.rotation = cam_tf.rotation.slerp(desired_quat, LOOK_SMOOTH);
     }
 }

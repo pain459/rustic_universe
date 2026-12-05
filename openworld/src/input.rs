@@ -88,8 +88,8 @@ pub fn handle_mode_switch(
             // Enter the car: record its transform, move the marker to the car.
             last_car.translation = car_tf.translation;
             last_car.rotation = car_tf.rotation;
-            commands.entity(car_e).insert(PlayerControlled, Driving).remove(OnFoot);
-            commands.entity(ped_e).remove(PlayerControlled);
+            commands.entity(car_e).insert((PlayerControlled, Driving));
+            commands.entity(ped_e).remove::<PlayerControlled>();
             *mode_w = PlayerMode::Driving;
         }
         PlayerMode::Driving => {
@@ -97,8 +97,8 @@ pub fn handle_mode_switch(
             let side = car_tf.rotation * Vec3::new(1.5, 0.0, 0.0);
             let ped_pos = car_tf.translation + side + Vec3::new(0.0, 0.9, 0.0);
             ped_tf.translation = ped_pos;
-            commands.entity(ped_e).insert(PlayerControlled, OnFoot).remove(Driving);
-            commands.entity(car_e).remove(PlayerControlled);
+            commands.entity(ped_e).insert((PlayerControlled, OnFoot));
+            commands.entity(car_e).remove::<PlayerControlled>();
             *mode_w = PlayerMode::OnFoot;
         }
     }

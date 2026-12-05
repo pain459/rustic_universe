@@ -19,16 +19,15 @@ const PED_H: f32 = 1.8;
 const PED_D: f32 = 0.5;
 
 /// Spawns the pedestrian next to the car.
-pub fn spawn_pedestrian(world: &mut World) {
+pub fn spawn_pedestrian(world: &mut World) -> Entity {
     let ped = world
         .spawn((
-            StandardMaterial {
+            Mesh3d(Cuboid::new(PED_W, PED_H, PED_D).mesh().build()),
+            MeshMaterial3d(StandardMaterial {
                 base_color: Color::srgb(0.2, 0.4, 0.8),
                 ..default()
-            },
-            Mesh3d(Cube.mesh().build()),
-            Transform::from_translation(Vec3::new(3.0, PED_H / 2.0 + 0.5, 0.0))
-                .with_scale(Vec3::new(PED_W, PED_H, PED_D)),
+            }),
+            Transform::from_translation(Vec3::new(3.0, PED_H / 2.0 + 0.5, 0.0)),
             RigidBody::Dynamic,
             Velocity::zero(),
             Collider::cuboid(PED_W / 2.0, PED_H / 2.0, PED_D / 2.0),
@@ -37,7 +36,7 @@ pub fn spawn_pedestrian(world: &mut World) {
         .id();
 
     // Record the pedestrian entity for mode switching.
-    if let Ok(mut ped_ref) = world.get_mut::<PedRef>() {
+    if let Some(mut ped_ref) = world.get_resource_mut::<PedRef>() {
         ped_ref.entity = Some(ped);
     }
 
