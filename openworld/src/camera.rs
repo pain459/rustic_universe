@@ -18,7 +18,12 @@ const LOOK_SMOOTH: f32 = 0.2;
 
 /// Spawns the camera.
 pub fn spawn_camera(world: &mut World) {
-    world
+    spawn_camera_inner(&mut world.commands());
+}
+
+/// Inner spawn function (not a system).
+pub fn spawn_camera_inner(commands: &mut Commands) {
+    commands
         .spawn((
             Camera3d::default(),
             CameraMarker,

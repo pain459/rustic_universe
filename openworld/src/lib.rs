@@ -55,6 +55,29 @@ pub struct LastCarTransform {
     pub rotation: Quat,
 }
 
+/// Spawn everything in a single system to avoid ECS conflicts.
+fn spawn_all(
+    mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+    mut car_ref: ResMut<CarRef>,
+    mut ped_ref: ResMut<PedRef>,
+) {
+    // Spawn city.
+    city::spawn_city_inner(&mut commands, &mut meshes, &mut materials);
+
+    // Spawn car.
+    let car_entity = car::spawn_car_inner(&mut commands, &mut meshes, &mut materials);
+    car_ref.entity = Some(car_entity);
+
+    // Spawn pedestrian.
+    let ped_entity = pedestrian::spawn_pedestrian_inner(&mut commands, &mut meshes, &mut materials);
+    ped_ref.entity = Some(ped_entity);
+
+    // Spawn camera.
+    camera::spawn_camera_inner(&mut commands);
+}
+
 pub fn app() -> App {
     let mut app = App::new();
 
@@ -79,17 +102,8 @@ pub fn app() -> App {
         .init_resource::<LastCarTransform>()
         .init_resource::<input::InputState>();
 
-    // Startup: build the world, then the actors, then the camera.
-    app.add_systems(
-        Startup,
-        (
-            city::spawn_city,
-            car::spawn_car,
-            pedestrian::spawn_pedestrian,
-            camera::spawn_camera,
-        )
-            .chain(),
-    );
+    // Startup: spawn everything in one system to avoid ECS conflicts.
+    app.add_systems(Startup, spawn_all);
 
     // Per-frame: read input, then simulate, then update the camera.
     app.add_systems(

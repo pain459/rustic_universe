@@ -24,6 +24,15 @@ pub fn spawn_pedestrian(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
+    spawn_pedestrian_inner(&mut commands, &mut meshes, &mut materials);
+}
+
+/// Inner spawn function (not a system). Returns the pedestrian entity.
+pub fn spawn_pedestrian_inner(
+    commands: &mut Commands,
+    meshes: &mut ResMut<Assets<Mesh>>,
+    materials: &mut ResMut<Assets<StandardMaterial>>,
+) -> Entity {
     let mesh_handle = meshes.add(Cuboid::new(PED_W, PED_H, PED_D).mesh().build());
     let material_handle = materials.add(StandardMaterial {
         base_color: Color::srgb(0.2, 0.4, 0.8),
@@ -39,7 +48,8 @@ pub fn spawn_pedestrian(
             Velocity::zero(),
             Collider::cuboid(PED_W / 2.0, PED_H / 2.0, PED_D / 2.0),
             LockedAxes::TRANSLATION_LOCKED_X | LockedAxes::TRANSLATION_LOCKED_Z,
-        ));
+        ))
+        .id()
 }
 
 /// Moves the pedestrian based on input, relative to camera yaw.

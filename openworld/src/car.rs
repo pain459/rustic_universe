@@ -32,6 +32,15 @@ pub fn spawn_car(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
+    spawn_car_inner(&mut commands, &mut meshes, &mut materials);
+}
+
+/// Inner spawn function (not a system). Returns the car entity.
+pub fn spawn_car_inner(
+    commands: &mut Commands,
+    meshes: &mut ResMut<Assets<Mesh>>,
+    materials: &mut ResMut<Assets<StandardMaterial>>,
+) -> Entity {
     let mesh_handle = meshes.add(Cuboid::new(CAR_W, CAR_H, CAR_L).mesh().build());
     let material_handle = materials.add(StandardMaterial {
         base_color: Color::srgb(0.75, 0.15, 0.15),
@@ -47,11 +56,8 @@ pub fn spawn_car(
             Velocity::zero(),
             Collider::cuboid(CAR_W / 2.0, CAR_H / 2.0, CAR_L / 2.0),
             LockedAxes::TRANSLATION_LOCKED_X | LockedAxes::TRANSLATION_LOCKED_Z,
-        ));
-
-    // Note: CarRef.entity is not set here because we can't mutate it without
-    // ResMut<CarRef>, which would conflict with other systems. The mode switch
-    // system will need to find the car entity by querying for it.
+        ))
+        .id()
 }
 
 /// Applies throttle, brake, and steering to the car.

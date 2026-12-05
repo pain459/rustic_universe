@@ -27,6 +27,15 @@ pub fn spawn_city(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
+    spawn_city_inner(&mut commands, &mut meshes, &mut materials);
+}
+
+/// Inner spawn function (not a system).
+pub fn spawn_city_inner(
+    commands: &mut Commands,
+    meshes: &mut ResMut<Assets<Mesh>>,
+    materials: &mut ResMut<Assets<StandardMaterial>>,
+) {
     let total = GRID as f32 * BLOCK_SIZE + (GRID as f32 + 1.0) * ROAD_WIDTH;
     let origin = total / 2.0;
 
