@@ -66,7 +66,10 @@ impl SoundManager {
             let source = rodio::buffer::SamplesBuffer::new(1, sample_rate, samples);
             sink.append(source);
             
-            println!("Sound appended to sink");
+            // Try to play immediately
+            sink.play();
+            
+            println!("Sound appended to sink and play() called");
         } else {
             println!("No sink available for sound playback");
         }
@@ -110,5 +113,21 @@ impl SoundManager {
     /// Play hold sound
     pub fn play_hold(&self) {
         self.play_beep(350.0, 80, 0.1);
+    }
+
+    /// Check if any sounds are currently playing
+    pub fn is_playing(&self) -> bool {
+        if let Some(sink) = &self.sink {
+            !sink.empty()
+        } else {
+            false
+        }
+    }
+
+    /// Wait for all sounds to finish playing
+    pub fn wait(&self) {
+        if let Some(sink) = &self.sink {
+            sink.sleep_until_end();
+        }
     }
 }
