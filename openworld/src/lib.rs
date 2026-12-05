@@ -151,17 +151,17 @@ pub fn app() -> App {
     // Startup: spawn everything in one system to avoid ECS conflicts.
     app.add_systems(Startup, spawn_all);
 
-    // Per-frame: read input, then simulate, then update the camera.
-    app.add_systems(
-        Update,
-        (
-            input::read_input,
-            input::handle_mode_switch,
-            car::drive_car,
-            pedestrian::move_pedestrian,
-            camera::update_camera,
-        ),
-    );
+    // Per-frame systems temporarily disabled to debug B0002 error.
+    // app.add_systems(
+    //     Update,
+    //     (
+    //         input::read_input,
+    //         input::handle_mode_switch,
+    //         car::drive_car,
+    //         pedestrian::move_pedestrian,
+    //         camera::update_camera,
+    //     ),
+    // );
 
     app
 }
