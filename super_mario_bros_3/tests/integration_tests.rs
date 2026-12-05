@@ -49,16 +49,55 @@ mod tests {
     #[test]
     fn test_player_physics() {
         let mut player = Player::new();
-        player.position.y = 100.0; // Start above ground
+        // Lift the player above the ground surface so it can fall.
+        player.position.y = 100.0;
         player.on_ground = false;
-        
+
+        let ground_y = 208.0;
+
         // Apply physics for a few frames
         for _ in 0..10 {
-            player.update(1.0 / 60.0);
+            player.update(1.0 / 60.0, ground_y);
         }
-        
-        // Player should be falling (velocity.y should be positive)
+
+        // Player should still be falling and not yet landed
         assert!(player.velocity.y > 0.0);
+        assert!(!player.on_ground);
+    }
+
+    #[test]
+    fn test_player_lands_on_ground() {
+        let mut player = Player::new();
+        player.position.y = 100.0;
+        player.on_ground = false;
+
+        let ground_y = 208.0;
+
+        // Simulate long enough to land
+        for _ in 0..120 {
+            player.update(1.0 / 60.0, ground_y);
+        }
+
+        // Player must rest exactly on the surface, not sink or float
+        assert!(player.on_ground);
+        assert_eq!(player.position.y + 16.0, ground_y);
+        assert_eq!(player.velocity.y, 0.0);
+    }
+
+    #[test]
+    fn test_player_does_not_fall_through_ground() {
+        let mut player = Player::new();
+        let ground_y = 208.0;
+
+        // Run for several seconds; the player must never go below ground.
+        for _ in 0..600 {
+            player.update(1.0 / 60.0, ground_y);
+            assert!(
+                player.position.y + 16.0 <= ground_y + 0.001,
+                "player fell through ground: y={}",
+                player.position.y
+            );
+        }
     }
 
     #[test]
@@ -212,5 +251,138 @@ mod tests {
         
         // Timer should have decreased
         assert!(game.time_remaining < initial_time);
+    }
+
+    /// Regression test: the player must rest ON the ground surface, not float
+    /// above it or sink through it. Previously the ground was hardcoded to
+    /// y=200 while the level's ground was at y=208.
+    #[test]
+    fn test_player_rests_on_level_ground() {
+        let mut game = GameState::new();
+        game.start_game();
+
+        let ground_y = game.level.ground_y();
+        assert_eq!(ground_y, 208.0, "level ground should be at (15-2)*16");
+
+        // Let gravity settle the player
+        for _ in 0..120 {
+            game.update(1.0 / 60.0);
+        }
+
+        let feet = game.player.position.y + 16.0;
+        assert!(
+            (feet - ground_y).abs() < 0.001,
+            "player feet at {} should rest on ground at {}",
+            feet,
+            ground_y
+        );
+        assert!(game.player.on_ground);
+    }
+
+    /// Regression test: the camera must follow the player so they stay on
+    /// screen. Previously the camera targeted `player.x - 128` with the player
+    /// at x=100, so it clamped to 0 and never moved even after the player had
+    /// walked across the whole level.
+    #[test]
+    fn test_camera_follows_player() {
+        let mut game = GameState::new();
+        game.start_game();
+
+        let start_camera = game.camera_x;
+        assert_eq!(start_camera, 0.0);
+
+        // Walk right for 6 seconds. The camera only begins scrolling once the
+        // player passes the viewport centre (x = 400), so this must be long
+        // enough to get well past that point.
+        for _ in 0..360 {
+            game.handle_input(false, true, false, false, false);
+            game.update(1.0 / 60.0);
+        }
+
+        assert!(
+            game.player.position.x > 400.0,
+            "player should have walked past the viewport centre, x={}",
+            game.player.position.x
+        );
+        assert!(
+            game.camera_x > 0.0,
+            "camera should have started scrolling, was {} now {}",
+            start_camera,
+            game.camera_x
+        );
+
+        // The player must remain within the visible viewport.
+        let screen_x = game.player.position.x - game.camera_x;
+        assert!(
+            screen_x >= 0.0 && screen_x <= 800.0,
+            "player off-screen at screen_x={}",
+            screen_x
+        );
+    }
+
+    /// The camera must not scroll before the player reaches the viewport
+    /// centre, so the level's left edge stays visible at the start.
+    #[test]
+    fn test_camera_stays_at_origin_near_level_start() {
+        let mut game = GameState::new();
+        game.start_game();
+
+        // Walk right for 1 second (~100px), still left of the viewport centre
+        for _ in 0..60 {
+            game.handle_input(false, true, false, false, false);
+            game.update(1.0 / 60.0);
+        }
+
+        assert_eq!(game.camera_x, 0.0, "camera should stay at origin early on");
+    }
+
+    /// Regression test: holding a direction must produce sustained movement.
+    /// Previously velocity was set once on key-press and then decayed to zero.
+    #[test]
+    fn test_holding_direction_produces_sustained_movement() {
+        let mut game = GameState::new();
+        game.start_game();
+
+        let start_x = game.player.position.x;
+
+        // Hold right for 2 seconds
+        for _ in 0..120 {
+            game.handle_input(false, true, false, false, false);
+            game.update(1.0 / 60.0);
+        }
+
+        let distance = game.player.position.x - start_x;
+        // At 100 px/s for 2s we expect ~200px; allow for the settle frame.
+        assert!(
+            distance > 150.0,
+            "expected sustained movement >150px, got {}",
+            distance
+        );
+    }
+
+    /// The player must not drift while no keys are held.
+    #[test]
+    fn test_no_drift_without_input() {
+        let mut game = GameState::new();
+        game.start_game();
+
+        // Settle first
+        for _ in 0..60 {
+            game.update(1.0 / 60.0);
+        }
+
+        let settled_x = game.player.position.x;
+
+        // No input for 2 seconds
+        for _ in 0..120 {
+            game.handle_input(false, false, false, false, false);
+            game.update(1.0 / 60.0);
+        }
+
+        assert!(
+            (game.player.position.x - settled_x).abs() < 0.001,
+            "player drifted by {}",
+            game.player.position.x - settled_x
+        );
     }
 }

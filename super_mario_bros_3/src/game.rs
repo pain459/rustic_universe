@@ -78,7 +78,7 @@ impl GameState {
     /// Update while playing
     fn update_playing(&mut self, dt: f32) {
         // Update player
-        self.player.update(dt);
+        self.player.update(dt, self.level.ground_y());
 
         // Update entities (World owns them, no borrow conflict)
         self.world.update(dt, &self.level);
@@ -92,13 +92,21 @@ impl GameState {
 
     /// Update camera to follow player
     fn update_camera(&mut self) {
-        // Camera follows player horizontally
-        let target_x = self.player.position.x - 128.0; // Center player
-        self.camera_x = self.camera_x * 0.9 + target_x * 0.1; // Smooth follow
+        // Keep the player horizontally centred, but never scroll left of the
+        // level start and never past the level's right edge.
+        const VIEW_WIDTH: f32 = 800.0;
+        let level_width = self.level.width as f32 * 16.0;
 
-        // Keep camera in bounds
-        if self.camera_x < 0.0 {
-            self.camera_x = 0.0;
+        let target_x = self.player.position.x - VIEW_WIDTH / 2.0;
+        let max_x = (level_width - VIEW_WIDTH).max(0.0);
+        let target_x = target_x.clamp(0.0, max_x);
+
+        // Smooth follow
+        self.camera_x = self.camera_x * 0.9 + target_x * 0.1;
+
+        // Snap when very close to avoid a permanent sub-pixel offset
+        if (self.camera_x - target_x).abs() < 0.5 {
+            self.camera_x = target_x;
         }
     }
 

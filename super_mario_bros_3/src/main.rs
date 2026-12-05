@@ -7,6 +7,10 @@ use eframe::egui;
 use super_mario_bros_3::game::GameState;
 use super_mario_bros_3::player::PlayerState;
 
+/// Height in pixels of the ground strip drawn at the bottom of the panel.
+/// The player's ground collision line is mapped onto this.
+const GROUND_HEIGHT: f32 = 50.0;
+
 /// Native app wrapper
 struct SuperMarioApp {
     game_state: GameState,
@@ -43,9 +47,8 @@ impl SuperMarioApp {
             painter.rect_filled(rect, 0.0, egui::Color32::from_rgb(100, 150, 255));
 
             // Draw ground
-            let ground_height = 50.0;
             let ground_rect = egui::Rect::from_min_max(
-                egui::pos2(rect.min.x, rect.max.y - ground_height),
+                egui::pos2(rect.min.x, rect.max.y - GROUND_HEIGHT),
                 rect.max,
             );
             painter.rect_filled(ground_rect, 0.0, egui::Color32::from_rgb(139, 69, 19)); // Brown
@@ -64,9 +67,14 @@ impl SuperMarioApp {
     fn draw_player(&self, painter: &egui::Painter, screen_rect: egui::Rect) {
         let player = &self.game_state.player;
 
-        // Convert world position to screen position
+        // Convert world position to screen position.
+        // The ground surface is drawn at the bottom of the panel, so map the
+        // level's ground line onto that same line.
+        let ground_screen_y = screen_rect.max.y - GROUND_HEIGHT;
+        let level_ground_y = self.game_state.level.ground_y();
+
         let screen_x = screen_rect.min.x + (player.position.x - self.game_state.camera_x);
-        let screen_y = screen_rect.min.y + player.position.y;
+        let screen_y = ground_screen_y + (player.position.y - level_ground_y);
 
         // Player size based on state
         let player_width = 16.0;

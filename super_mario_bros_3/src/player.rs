@@ -80,16 +80,21 @@ pub struct Player {
 }
 
 impl Player {
-    /// Create a new player
+    /// Spawn X position in world coordinates.
+    pub const SPAWN_X: f32 = 100.0;
+
+    /// Create a new player standing on the ground of a default level.
     #[must_use]
     pub fn new() -> Self {
+        // Default level ground surface: (15 - 2) * 16 = 208.
+        // Small Mario is 16 tall, so his top-left Y is 208 - 16 = 192.
         Self {
-            position: Vec2::new(100.0, 200.0),
+            position: Vec2::new(Self::SPAWN_X, 192.0),
             velocity: Vec2::new(0.0, 0.0),
             state: PlayerState::Small,
             animation: Animation::Idle,
             facing: 1,
-            on_ground: false,
+            on_ground: true,
             invincible: false,
             invincible_timer: 0.0,
             anim_frame: 0,
@@ -99,18 +104,20 @@ impl Player {
     
     /// Reset player to initial state
     pub fn reset(&mut self) {
-        self.position = Vec2::new(100.0, 200.0);
+        self.position = Vec2::new(Self::SPAWN_X, 192.0);
         self.velocity = Vec2::new(0.0, 0.0);
         self.state = PlayerState::Small;
         self.animation = Animation::Idle;
         self.facing = 1;
-        self.on_ground = false;
+        self.on_ground = true;
         self.invincible = false;
         self.invincible_timer = 0.0;
     }
     
     /// Update player (called every frame)
-    pub fn update(&mut self, dt: f32) {
+    ///
+    /// `ground_y` is the world-space Y of the walkable surface.
+    pub fn update(&mut self, dt: f32, ground_y: f32) {
         // Update invincibility
         if self.invincible {
             self.invincible_timer -= dt;
@@ -123,7 +130,7 @@ impl Player {
         self.update_animation(dt);
         
         // Apply physics
-        self.apply_physics(dt);
+        self.apply_physics(dt, ground_y);
     }
     
     /// Move left
@@ -176,32 +183,29 @@ impl Player {
         }
     }
     
-    /// Apply physics
-    fn apply_physics(&mut self, dt: f32) {
+    /// Apply physics against a ground surface.
+    ///
+    /// `ground_y` is the world-space Y of the walkable surface (the top of the
+    /// ground tiles). The player's feet are at `position.y + hitbox_height`.
+    fn apply_physics(&mut self, dt: f32, ground_y: f32) {
         // Gravity
         const GRAVITY: f32 = 800.0;
         self.velocity.y += GRAVITY * dt;
-        
+
         // Terminal velocity
         const MAX_FALL_SPEED: f32 = 400.0;
         if self.velocity.y > MAX_FALL_SPEED {
             self.velocity.y = MAX_FALL_SPEED;
         }
-        
+
         // Apply velocity
         self.position.x += self.velocity.x * dt;
         self.position.y += self.velocity.y * dt;
-        
-        // Friction
-        const FRICTION: f32 = 0.85;
-        if self.on_ground {
-            self.velocity.x *= FRICTION;
-        }
-        
-        // Check if landed
-        // (This would be done via collision detection with level)
-        if self.position.y >= 200.0 { // Ground level
-            self.position.y = 200.0;
+
+        // Ground collision: feet must not sink below the surface.
+        let feet = self.position.y + self.hitbox_height();
+        if feet >= ground_y {
+            self.position.y = ground_y - self.hitbox_height();
             self.velocity.y = 0.0;
             if !self.on_ground {
                 self.on_ground = true;
@@ -209,6 +213,20 @@ impl Player {
                     self.animation = Animation::Idle;
                 }
             }
+        } else {
+            // Airborne: switch to falling animation on the way down.
+            self.on_ground = false;
+            if self.velocity.y > 0.0 && self.animation == Animation::Jumping {
+                self.animation = Animation::Falling;
+            }
+        }
+    }
+
+    /// Height of the player's collision box for the current state.
+    fn hitbox_height(&self) -> f32 {
+        match self.state {
+            PlayerState::Small => 16.0,
+            _ => 32.0,
         }
     }
     
