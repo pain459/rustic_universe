@@ -152,8 +152,7 @@ pub fn app() -> App {
     app.add_systems(Startup, spawn_all);
 
     // Per-frame systems.
-    // Use ParamSet to tell Bevy that drive_car and update_camera don't conflict
-    // even though they both access Transform (they access different entities).
+    // Add all systems as a tuple - Bevy will run them in order.
     app.add_systems(
         Update,
         (
@@ -161,8 +160,7 @@ pub fn app() -> App {
             car::drive_car,
             pedestrian::move_pedestrian,
             camera::update_camera,
-        )
-            .chain(),
+        ),
     );
     
     // handle_mode_switch causes B0002 conflict (likely due to Res<CarRef>/Res<PedRef>
