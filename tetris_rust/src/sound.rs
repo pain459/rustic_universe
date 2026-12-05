@@ -52,35 +52,58 @@ impl Source for SineWave {
 
 /// Sound manager for Tetris game events
 pub struct SoundManager {
-    _stream: rodio::OutputStreamHandle,
-    sink: Sink,
+    _stream: Option<rodio::OutputStreamHandle>,
+    sink: Option<Sink>,
 }
 
 impl SoundManager {
     /// Create a new sound manager
     pub fn new() -> Self {
-        let (_stream, stream_handle) = OutputStream::try_default()
-            .expect("Failed to create audio output stream");
+        println!("Initializing audio...");
         
-        let sink = Sink::try_new(&stream_handle)
-            .expect("Failed to create audio sink");
-        
-        Self {
-            _stream: stream_handle,
-            sink,
+        match OutputStream::try_default() {
+            Ok((_stream, stream_handle)) => {
+                match Sink::try_new(&stream_handle) {
+                    Ok(sink) => {
+                        println!("Audio initialized successfully!");
+                        Self {
+                            _stream: Some(stream_handle),
+                            sink: Some(sink),
+                        }
+                    }
+                    Err(e) => {
+                        eprintln!("Failed to create audio sink: {}", e);
+                        eprintln!("Sound will be disabled.");
+                        Self {
+                            _stream: Some(stream_handle),
+                            sink: None,
+                        }
+                    }
+                }
+            }
+            Err(e) => {
+                eprintln!("Failed to create audio output stream: {}", e);
+                eprintln!("Sound will be disabled.");
+                Self {
+                    _stream: None,
+                    sink: None,
+                }
+            }
         }
     }
 
     /// Play a simple beep sound using a sine wave
     fn play_beep(&self, frequency: f32, duration_ms: u64, volume: f32) {
-        let source = SineWave {
-            frequency,
-            sample_rate: 44100,
-            duration: std::time::Duration::from_millis(duration_ms),
-            volume,
-            elapsed: std::time::Duration::ZERO,
-        };
-        self.sink.append(source);
+        if let Some(sink) = &self.sink {
+            let source = SineWave {
+                frequency,
+                sample_rate: 44100,
+                duration: std::time::Duration::from_millis(duration_ms),
+                volume,
+                elapsed: std::time::Duration::ZERO,
+            };
+            sink.append(source);
+        }
     }
 
     /// Play move sound
