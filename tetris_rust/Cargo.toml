@@ -11,7 +11,6 @@ path = "src/main.rs"
 [dependencies]
 eframe = "0.27"
 egui = "0.27"
-rodio = "0.17"
 
 [lints]
 workspace = true
