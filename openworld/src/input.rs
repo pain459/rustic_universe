@@ -70,7 +70,7 @@ pub fn handle_mode_switch(
     mut last_car: ResMut<LastCarTransform>,
     mut commands: Commands,
     car_tf: Single<&Transform, (With<crate::CarRef>, Without<crate::PedRef>)>,
-    mut ped_tf: Single<&mut Transform, With<crate::PedRef>>,
+    ped_tf: Single<&Transform, With<crate::PedRef>>,
 ) {
     if !input.just_pressed(KeyCode::KeyF) {
         return;
@@ -96,7 +96,8 @@ pub fn handle_mode_switch(
             // Exit the car: teleport the pedestrian to the side of the car.
             let side = car_tf.rotation * Vec3::new(1.5, 0.0, 0.0);
             let ped_pos = car_tf.translation + side + Vec3::new(0.0, 0.9, 0.0);
-            ped_tf.translation = ped_pos;
+            // Use Commands to defer the transform change (avoids ECS conflict).
+            commands.entity(ped_e).insert(Transform::from_translation(ped_pos));
             commands.entity(ped_e).insert((PlayerControlled, OnFoot));
             commands.entity(car_e).remove::<PlayerControlled>();
             *mode_w = PlayerMode::OnFoot;

@@ -152,15 +152,13 @@ pub fn app() -> App {
     app.add_systems(Startup, spawn_all);
 
     // Per-frame: read input, then simulate, then update the camera.
-    // Use .ambiguous_with() to tell Bevy these systems don't conflict even
-    // though they access Transform (they access different entities).
     app.add_systems(
         Update,
         (
             input::read_input,
-            input::handle_mode_switch.ambiguous_with(car::drive_car),
-            car::drive_car.ambiguous_with(pedestrian::move_pedestrian),
-            pedestrian::move_pedestrian.ambiguous_with(camera::update_camera),
+            input::handle_mode_switch,
+            car::drive_car,
+            pedestrian::move_pedestrian,
             camera::update_camera,
         ),
     );
