@@ -41,8 +41,7 @@ pub fn spawn_city(
             Transform::from_translation(Vec3::new(origin, -0.25, origin)),
             RigidBody::Fixed,
             Collider::cuboid(total / 2.0, 0.25, total / 2.0),
-        ))
-        .id();
+        ));
 
     // Roads: horizontal and vertical strips.
     let road_color = Color::srgb(0.12, 0.12, 0.13);
@@ -59,8 +58,7 @@ pub fn spawn_city(
                 Transform::from_translation(Vec3::new(origin, 0.05, offset)),
                 RigidBody::Fixed,
                 Collider::cuboid(total / 2.0, 0.05, ROAD_WIDTH / 2.0),
-            ))
-            .id();
+            ));
         // Vertical road strip.
         commands
             .spawn((
@@ -72,8 +70,7 @@ pub fn spawn_city(
                 Transform::from_translation(Vec3::new(offset, 0.05, origin)),
                 RigidBody::Fixed,
                 Collider::cuboid(ROAD_WIDTH / 2.0, 0.05, total / 2.0),
-            ))
-            .id();
+            ));
     }
 
     // Buildings: one box per block, placed at a pseudo-random offset.
@@ -103,8 +100,7 @@ pub fn spawn_city(
                         Transform::from_translation(Vec3::new(block_x + ox, h / 2.0, block_z + oz)),
                         RigidBody::Fixed,
                         Collider::cuboid(w / 2.0, h / 2.0, d / 2.0),
-                    ))
-                    .id();
+                    ));
             }
         }
     }

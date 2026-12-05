@@ -39,8 +39,7 @@ pub fn spawn_pedestrian(
             Velocity::zero(),
             Collider::cuboid(PED_W / 2.0, PED_H / 2.0, PED_D / 2.0),
             LockedAxes::TRANSLATION_LOCKED_X | LockedAxes::TRANSLATION_LOCKED_Z,
-        ))
-        .id();
+        ));
 }
 
 /// Moves the pedestrian based on input, relative to camera yaw.
