@@ -11,22 +11,20 @@ struct SineWave {
     sample_rate: u32,
     duration: std::time::Duration,
     volume: f32,
-    elapsed: std::time::Duration,
+    current_sample: u32,
+    total_samples: u32,
 }
 
 impl Iterator for SineWave {
     type Item = f32;
 
     fn next(&mut self) -> Option<Self::Item> {
-        let total_samples = (self.sample_rate as u64 * self.duration.as_millis() as u64 / 1000) as u32;
-        let current_sample = (self.sample_rate as u64 * self.elapsed.as_millis() as u64 / 1000) as u32;
-        
-        if current_sample >= total_samples {
+        if self.current_sample >= self.total_samples {
             return None;
         }
         
-        let t = current_sample as f32 / self.sample_rate as f32;
-        self.elapsed += std::time::Duration::from_nanos(1_000_000_000 / self.sample_rate as u64);
+        let t = self.current_sample as f32 / self.sample_rate as f32;
+        self.current_sample += 1;
         
         Some((t * self.frequency * 2.0 * PI).sin() * self.volume)
     }
@@ -34,7 +32,7 @@ impl Iterator for SineWave {
 
 impl Source for SineWave {
     fn current_frame_len(&self) -> Option<usize> {
-        None
+        Some(self.total_samples as usize)
     }
 
     fn channels(&self) -> u16 {
@@ -95,12 +93,16 @@ impl SoundManager {
     /// Play a simple beep sound using a sine wave
     fn play_beep(&self, frequency: f32, duration_ms: u64, volume: f32) {
         if let Some(sink) = &self.sink {
+            let sample_rate = 44100u32;
+            let total_samples = (sample_rate as u64 * duration_ms / 1000) as u32;
+            
             let source = SineWave {
                 frequency,
-                sample_rate: 44100,
+                sample_rate,
                 duration: std::time::Duration::from_millis(duration_ms),
                 volume,
-                elapsed: std::time::Duration::ZERO,
+                current_sample: 0,
+                total_samples,
             };
             sink.append(source);
         }
