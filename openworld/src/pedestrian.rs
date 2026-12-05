@@ -56,9 +56,9 @@ pub fn spawn_pedestrian_inner(
 pub fn move_pedestrian(
     input: Res<InputState>,
     mode: Res<PlayerMode>,
-    camera_transform: Single<&Transform, With<crate::camera::CameraMarker>>,
+    camera_transform: Single<&Transform, (With<crate::camera::CameraMarker>, Without<bevy::ecs::resource::IsResource>)>,
     ped_ref: Res<PedRef>,
-    mut velocities: Query<&mut Velocity>,
+    mut velocities: Query<&mut Velocity, Without<bevy::ecs::resource::IsResource>>,
 ) {
     if *mode != PlayerMode::OnFoot {
         return;

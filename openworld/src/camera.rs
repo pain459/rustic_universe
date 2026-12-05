@@ -34,8 +34,8 @@ pub fn spawn_camera_inner(commands: &mut Commands) {
 /// Updates the camera to follow the player-controlled entity.
 pub fn update_camera(
     _mode: Res<PlayerMode>,
-    mut cameras: Query<&mut Transform, With<CameraMarker>>,
-    targets: Query<&Transform, With<PlayerControlled>>,
+    mut cameras: Query<&mut Transform, (With<CameraMarker>, Without<bevy::ecs::resource::IsResource>)>,
+    targets: Query<&Transform, (With<PlayerControlled>, Without<bevy::ecs::resource::IsResource>)>,
 ) {
     let Ok(mut cam_tf) = cameras.single_mut() else {
         return;

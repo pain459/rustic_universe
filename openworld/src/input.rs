@@ -69,8 +69,8 @@ pub fn handle_mode_switch(
     ped_ref: Res<crate::PedRef>,
     mut last_car: ResMut<LastCarTransform>,
     mut commands: Commands,
-    car_tf: Single<&Transform, (With<crate::CarRef>, Without<crate::PedRef>)>,
-    ped_tf: Single<&Transform, With<crate::PedRef>>,
+    car_tf: Single<&Transform, (With<crate::CarRef>, Without<crate::PedRef>, Without<bevy::ecs::resource::IsResource>)>,
+    ped_tf: Single<&Transform, (With<crate::PedRef>, Without<bevy::ecs::resource::IsResource>)>,
 ) {
     if !input.just_pressed(KeyCode::KeyF) {
         return;
