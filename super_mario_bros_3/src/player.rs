@@ -56,6 +56,7 @@ pub enum Animation {
 }
 
 /// Player controller
+#[derive(Clone)]
 pub struct Player {
     /// Position in world
     pub position: Vec2,
