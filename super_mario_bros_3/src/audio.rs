@@ -29,7 +29,7 @@ impl AudioSystem {
     }
     
     /// Play a sound effect
-    pub fn play_sfx(&mut self, sfx_id: u8) {
+    pub fn play_sfx(&mut self, _sfx_id: u8) {
         if !self.sfx_enabled {
             return;
         }

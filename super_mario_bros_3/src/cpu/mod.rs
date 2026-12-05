@@ -75,6 +75,7 @@ impl Cpu6502 {
     }
     
     /// Handle interrupts
+    #[allow(dead_code)]
     fn handle_interrupts(&mut self) {
         if self.nmi_pending {
             self.nmi_pending = false;
@@ -88,6 +89,7 @@ impl Cpu6502 {
     }
     
     /// Non-Maskable Interrupt handler
+    #[allow(dead_code)]
     fn handle_nmi(&mut self) {
         let pc = self.registers.pc;
         self.push((pc >> 8) as u8);
@@ -105,6 +107,7 @@ impl Cpu6502 {
     }
     
     /// Interrupt Request handler
+    #[allow(dead_code)]
     fn handle_irq(&mut self) {
         let pc = self.registers.pc;
         self.push((pc >> 8) as u8);

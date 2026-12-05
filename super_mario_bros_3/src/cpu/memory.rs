@@ -55,6 +55,7 @@ pub struct Memory {
     /// RAM (2KB on NES, mirrored to $0800-$1FFF)
     ram: [u8; 2048],
     /// Memory-mapped devices
+    #[allow(dead_code)]
     devices: Vec<Box<dyn MappedDevice>>,
     /// Cartridge ROM
     prg_rom: Vec<u8>,
@@ -81,12 +82,6 @@ impl Memory {
     
     /// Read a byte from the address space
     pub fn read(&mut self, addr: u16) -> u8 {
-        // Check memory-mapped devices first
-        for device in &mut self.devices {
-            // Let the device decide if it handles this address
-            // For now, we'll use a simple range check
-        }
-        
         match addr {
             // RAM: $0000-$1FFF (mirrored every 2KB)
             0x0000..=0x1FFF => {
@@ -95,7 +90,6 @@ impl Memory {
             },
             // PPU registers: $2000-$2007 (mirrored every 8 bytes to $3FFF)
             0x2000..=0x3FFF => {
-                let offset = addr & 0x0007;
                 // Return 0 for now - PPU will handle this
                 0
             },
@@ -106,11 +100,6 @@ impl Memory {
             },
             // Expansion ROM: $4020-$5FFF
             0x4020..=0x5FFF => {
-                0
-            },
-            // Unmapped space: $6000-$7FFF handled above, $8000-$FFFF handled below
-            // Add catch-all for any gaps
-            _ => {
                 0
             },
             // Battery-backed RAM: $6000-$7FFF

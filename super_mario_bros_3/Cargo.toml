@@ -4,15 +4,12 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-# Audio
-rodio = "0.18"
-
-# Graphics/Windowing
-minifb = "0.25"
-
 # Utilities
 bitflags = "2.4"
 bytemuck = "1.14"
 
 [dev-dependencies]
 approx = "0.5"
+
+[lints]
+workspace = true
