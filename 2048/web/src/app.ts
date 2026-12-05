@@ -223,25 +223,25 @@ export function emptyCount(state: GameState): number {
 
 // ─── Canvas renderer ─────────────────────────────────────────────────────────
 
-export const CELL = 76;
+export const CELL = 100;
 export const GAP = 12;
-export const PAD = 10;
+export const PAD = 12;
 export const CANVAS = PAD * 2 + CELL * GRID + GAP * (GRID - 1);
 
 const TILE_STYLES: Record<number, { bg: string; fg: string }> = {
-  2: { bg: "#3b4256", fg: "#e8e6e3" },
-  4: { bg: "#4a5568", fg: "#e8e6e3" },
-  8: { bg: "#0f7b6c", fg: "#e8fff8" },
-  16: { bg: "#0aa39a", fg: "#062520" },
-  32: { bg: "#00f0f0", fg: "#062520" },
-  64: { bg: "#00c853", fg: "#063018" },
-  128: { bg: "#f0e000", fg: "#3d2f00" },
-  256: { bg: "#ff9f00", fg: "#3d2400" },
-  512: { bg: "#f00000", fg: "#ffffff" },
-  1024: { bg: "#a000f0", fg: "#ffffff" },
-  2048: { bg: "#ffffff", fg: "#0f0f23" },
+  2: { bg: "#eee4da", fg: "#776e65" },
+  4: { bg: "#ede0c8", fg: "#776e65" },
+  8: { bg: "#f2b179", fg: "#f9f6f2" },
+  16: { bg: "#f59563", fg: "#f9f6f2" },
+  32: { bg: "#f67c5f", fg: "#f9f6f2" },
+  64: { bg: "#f65e3b", fg: "#f9f6f2" },
+  128: { bg: "#edcf72", fg: "#f9f6f2" },
+  256: { bg: "#edcc61", fg: "#f9f6f2" },
+  512: { bg: "#edc850", fg: "#f9f6f2" },
+  1024: { bg: "#edc53f", fg: "#f9f6f2" },
+  2048: { bg: "#edc22e", fg: "#f9f6f2" },
 };
-const FALLBACK_STYLE = { bg: "#ff2ea6", fg: "#ffffff" };
+const FALLBACK_STYLE = { bg: "#3c3a32", fg: "#f9f6f2" };
 
 export type Ctx2D = {
   fillRect(x: number, y: number, w: number, h: number): void;
@@ -250,44 +250,67 @@ export type Ctx2D = {
   textAlign: string;
   textBaseline: string;
   fillText(text: string, x: number, y: number): void;
+  beginPath(): void;
+  moveTo(x: number, y: number): void;
+  lineTo(x: number, y: number): void;
+  arc(x: number, y: number, r: number, startAngle: number, endAngle: number): void;
+  closePath(): void;
+  fill(): void;
 };
 
 function fontSizeFor(value: number): number {
-  if (value < 100) return 28;
-  if (value < 1000) return 22;
-  if (value < 10000) return 18;
-  return 15;
+  if (value < 100) return 42;
+  if (value < 1000) return 36;
+  if (value < 10000) return 30;
+  return 24;
 }
 
 function drawTile(ctx: Ctx2D, x: number, y: number, value: number): void {
   const style = TILE_STYLES[value] ?? FALLBACK_STYLE;
-  const inset = 2;
-  // Main fill.
+  const radius = 6;
+
+  // Rounded rectangle.
   ctx.fillStyle = style.bg;
-  ctx.fillRect(x + inset, y + inset, CELL - inset * 2, CELL - inset * 2);
-  // Highlight (top-left).
-  ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
-  ctx.fillRect(x + inset, y + inset, CELL - inset * 2, 4);
-  ctx.fillRect(x + inset, y + inset, 4, CELL - inset * 2);
-  // Shadow (bottom-right).
-  ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
-  ctx.fillRect(x + inset, y + CELL - inset - 4, CELL - inset * 2, 4);
-  ctx.fillRect(x + CELL - inset - 4, y + inset, 4, CELL - inset * 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + CELL - radius, y);
+  ctx.arc(x + CELL - radius, y + radius, radius, -Math.PI / 2, 0);
+  ctx.lineTo(x + CELL, y + CELL - radius);
+  ctx.arc(x + CELL - radius, y + CELL - radius, radius, 0, Math.PI / 2);
+  ctx.lineTo(x + radius, y + CELL);
+  ctx.arc(x + radius, y + CELL - radius, radius, Math.PI / 2, Math.PI);
+  ctx.lineTo(x, y + radius);
+  ctx.arc(x + radius, y + radius, radius, Math.PI, Math.PI * 1.5);
+  ctx.closePath();
+  ctx.fill();
+
   // Value text.
   ctx.fillStyle = style.fg;
-  ctx.font = fontSizeFor(value) + "px 'Press Start 2P', monospace";
+  ctx.font = `700 ${fontSizeFor(value)}px 'Inter', -apple-system, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(String(value), x + CELL / 2, y + CELL / 2 + 2);
 }
 
 function drawEmptyCell(ctx: Ctx2D, x: number, y: number): void {
-  ctx.fillStyle = "#26263a";
-  ctx.fillRect(x + 2, y + 2, CELL - 4, CELL - 4);
+  const radius = 6;
+  ctx.fillStyle = "#cdc1b4";
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + CELL - radius, y);
+  ctx.arc(x + CELL - radius, y + radius, radius, -Math.PI / 2, 0);
+  ctx.lineTo(x + CELL, y + CELL - radius);
+  ctx.arc(x + CELL - radius, y + CELL - radius, radius, 0, Math.PI / 2);
+  ctx.lineTo(x + radius, y + CELL);
+  ctx.arc(x + radius, y + CELL - radius, radius, Math.PI / 2, Math.PI);
+  ctx.lineTo(x, y + radius);
+  ctx.arc(x + radius, y + radius, radius, Math.PI, Math.PI * 1.5);
+  ctx.closePath();
+  ctx.fill();
 }
 
 export function render(ctx: Ctx2D, state: GameState): void {
-  ctx.fillStyle = "#0f0f23";
+  ctx.fillStyle = "#bbada0";
   ctx.fillRect(0, 0, CANVAS, CANVAS);
 
   for (let row = 0; row < GRID; row++) {
@@ -404,10 +427,10 @@ function init(): void {
       move(state, direction);
       updateBest();
       if (state.won && !winDismissed && !gameOverShown) {
-        showOverlay("YOU WIN!", "ENTER KEEP GOING · R RESTART");
+        showOverlay("You Win!", "Press Enter to keep going, or R to restart");
       } else if (state.game_over) {
         gameOverShown = true;
-        showOverlay("GAME OVER", `SCORE ${state.score} — PRESS R TO RESTART`);
+        showOverlay("Game Over", `Score ${state.score} — press R to restart`);
       } else {
         hideOverlay();
       }
@@ -415,7 +438,7 @@ function init(): void {
   }
 
   document.addEventListener("keydown", onKey);
-  showOverlay("2048", "PRESS ANY KEY TO START");
+  showOverlay("2048", "Press any key to start");
 
   function frame(): void {
     render(ctx, state);

@@ -5,58 +5,114 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>2048</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
     * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #faf8ef;
+      --surface: #ffffff;
+      --board: #bbada0;
+      --cell: #cdc1b4;
+      --text: #776e65;
+      --text-light: #f9f6f2;
+      --accent: #edc22e;
+      --accent-dark: #f59e0b;
+      --shadow: 0 4px 24px rgba(0,0,0,0.08);
+      --radius: 12px;
+    }
+
     body {
-      background: #0f0f23;
-      color: #fff;
-      font-family: 'Press Start 2P', monospace;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       display: flex;
       flex-direction: column;
       justify-content: center;
       align-items: center;
       min-height: 100vh;
-      padding: 16px;
-      gap: 16px;
-      image-rendering: pixelated;
-      image-rendering: -moz-crisp-edges;
-      image-rendering: crisp-edges;
+      padding: 24px;
+      gap: 20px;
+      -webkit-font-smoothing: antialiased;
     }
-    .game-title {
-      font-size: 24px;
-      font-weight: 400;
-      color: #f0f000;
-      text-shadow: 3px 3px 0 #a000f0;
-      letter-spacing: 2px;
-    }
-    .hud {
+
+    .header {
       display: flex;
-      gap: 32px;
-      font-size: 12px;
-      color: #8b949e;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 500px;
+      gap: 16px;
     }
-    .hud span {
-      color: #f0f000;
-      font-weight: 400;
-      text-shadow: 2px 2px 0 #000;
+
+    .game-title {
+      font-size: 48px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -1px;
     }
+
+    .scores {
+      display: flex;
+      gap: 8px;
+    }
+
+    .score-box {
+      background: var(--board);
+      border-radius: 8px;
+      padding: 8px 20px;
+      text-align: center;
+      min-width: 80px;
+    }
+
+    .score-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #eee4da;
+      margin-bottom: 2px;
+    }
+
+    .score-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-light);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
     canvas {
-      background: #0f0f23;
-      border: 4px solid #30363d;
-      border-radius: 0;
       display: block;
-      image-rendering: pixelated;
-      image-rendering: -moz-crisp-edges;
-      image-rendering: crisp-edges;
-      box-shadow: 0 0 20px rgba(240, 240, 0, 0.25);
+      background: var(--board);
+      border-radius: var(--radius);
     }
+
     .hint {
-      color: #484f58;
-      font-size: 10px;
+      color: #a09689;
+      font-size: 13px;
       text-align: center;
       line-height: 1.6;
+      font-weight: 500;
     }
+
+    .hint kbd {
+      display: inline-block;
+      background: #eee4da;
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      margin: 0 2px;
+    }
+
     .overlay {
       position: absolute;
       inset: 0;
@@ -64,42 +120,84 @@
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      gap: 16px;
-      background: rgba(15, 15, 35, 0.9);
-      border-radius: 0;
+      gap: 12px;
+      background: rgba(238, 228, 218, 0.85);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      border-radius: var(--radius);
       pointer-events: none;
+      animation: fadeIn 0.3s ease;
     }
+
     .overlay.hidden { display: none; }
+
     .overlay h2 {
-      font-size: 18px;
-      color: #f0f000;
-      text-shadow: 3px 3px 0 #a000f0;
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--text);
     }
+
     .overlay p {
-      font-size: 10px;
-      color: #8b949e;
+      font-size: 15px;
+      color: var(--text);
       text-align: center;
-      line-height: 1.6;
+      line-height: 1.5;
+      font-weight: 500;
     }
-    .canvas-wrap { position: relative; }
+
+    .overlay .btn {
+      pointer-events: auto;
+      background: var(--accent);
+      color: var(--text-light);
+      border: none;
+      border-radius: 8px;
+      padding: 12px 28px;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow: 0 2px 8px rgba(237, 194, 46, 0.3);
+    }
+
+    .overlay .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(237, 194, 46, 0.4);
+    }
+
+    .overlay .btn:active {
+      transform: translateY(0);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
   </style>
 </head>
 <body>
-  <div class="game-title">2048</div>
-  <div class="hud">
-    <div>SCORE: <span id="score">0</span></div>
-    <div>BEST: <span id="best">0</span></div>
+  <div class="header">
+    <div class="game-title">2048</div>
+    <div class="scores">
+      <div class="score-box">
+        <div class="score-label">Score</div>
+        <div class="score-value" id="score">0</div>
+      </div>
+      <div class="score-box">
+        <div class="score-label">Best</div>
+        <div class="score-value" id="best">0</div>
+      </div>
+    </div>
   </div>
   <div class="canvas-wrap">
-    <canvas id="game" width="360" height="360"></canvas>
+    <canvas id="game" width="500" height="500"></canvas>
     <div class="overlay" id="overlay">
       <h2 id="overlay-title">2048</h2>
-      <p id="overlay-msg">PRESS ANY KEY TO START</p>
+      <p id="overlay-msg">Press any key to start</p>
     </div>
   </div>
   <div class="hint">
-    ARROWS / WASD — SWIPE<br>
-    R — RESTART · ENTER — KEEP GOING
+    <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to move · <kbd>R</kbd> to restart
   </div>
   <script type="module" src="app.js"></script>
 </body>

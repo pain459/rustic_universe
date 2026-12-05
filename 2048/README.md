@@ -14,8 +14,7 @@ canvas.
   may keep going).
 - **Game over**: when no moves remain (empty cells or adjacent equals).
 - **Deterministic per seed**: a xorshift128+ PRNG drives tile spawning.
-- **Canvas renderer**: retro 8-bit beveled tiles, dark neon theme, pixelated
-  font (Press Start 2P).
+- **Canvas renderer**: classic 2048 palette, rounded tiles, clean modern theme.
 
 ## Controls
 
