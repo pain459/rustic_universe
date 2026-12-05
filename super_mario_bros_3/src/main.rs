@@ -16,7 +16,9 @@ struct SuperMarioApp {
 
 impl SuperMarioApp {
     fn new() -> Self {
-        let game_state = GameState::new();
+        let mut game_state = GameState::new();
+        // Start the game immediately
+        game_state.start_game();
 
         Self {
             game_state,
@@ -117,35 +119,16 @@ impl SuperMarioApp {
     }
 
     fn handle_input(&mut self, ctx: &egui::Context) {
-        // Left/Right movement
-        if ctx.input(|i| i.key_pressed(egui::Key::ArrowLeft)) {
-            self.game_state.player.move_left();
-        }
-        if ctx.input(|i| i.key_pressed(egui::Key::ArrowRight)) {
-            self.game_state.player.move_right();
-        }
+        // Get continuous input state
+        let left = ctx.input(|i| i.key_down(egui::Key::ArrowLeft));
+        let right = ctx.input(|i| i.key_down(egui::Key::ArrowRight));
+        let jump = ctx.input(|i| i.key_pressed(egui::Key::ArrowUp)) || 
+                   ctx.input(|i| i.key_pressed(egui::Key::Space));
+        let run = ctx.input(|i| i.key_down(egui::Key::Z));
+        let duck = ctx.input(|i| i.key_down(egui::Key::ArrowDown));
 
-        // Stop moving when keys released
-        if !ctx.input(|i| i.key_down(egui::Key::ArrowLeft)) &&
-           !ctx.input(|i| i.key_down(egui::Key::ArrowRight)) {
-            self.game_state.player.stop_moving();
-        }
-
-        // Jump
-        if ctx.input(|i| i.key_pressed(egui::Key::ArrowUp)) ||
-           ctx.input(|i| i.key_pressed(egui::Key::Space)) {
-            self.game_state.player.jump();
-        }
-
-        // Run (hold Z key)
-        if ctx.input(|i| i.key_down(egui::Key::Z)) {
-            self.game_state.player.run();
-        }
-
-        // Duck
-        if ctx.input(|i| i.key_down(egui::Key::ArrowDown)) {
-            self.game_state.player.duck();
-        }
+        // Handle game input
+        self.game_state.handle_input(left, right, jump, run, duck);
 
         // Pause
         if ctx.input(|i| i.key_pressed(egui::Key::P)) {

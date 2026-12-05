@@ -143,4 +143,74 @@ mod tests {
         assert_eq!(player.state, PlayerState::Super);
         assert!(player.invincible);
     }
+
+    #[test]
+    fn test_game_starts_in_playing_state() {
+        let mut game = GameState::new();
+        game.start_game();
+        assert_eq!(game.state, GameStateEnum::Playing);
+    }
+
+    #[test]
+    fn test_player_moves_with_continuous_input() {
+        let mut game = GameState::new();
+        game.start_game();
+        
+        // Move right for several frames
+        for _ in 0..10 {
+            game.handle_input(false, true, false, false, false);
+            game.update(1.0 / 60.0);
+        }
+        
+        // Player should have moved right
+        assert!(game.player.position.x > 100.0);
+        assert!(game.player.velocity.x > 0.0);
+    }
+
+    #[test]
+    fn test_player_stops_when_no_input() {
+        let mut game = GameState::new();
+        game.start_game();
+        
+        // Move right
+        game.handle_input(false, true, false, false, false);
+        game.update(1.0 / 60.0);
+        
+        // Stop input
+        game.handle_input(false, false, false, false, false);
+        game.update(1.0 / 60.0);
+        
+        // Velocity should decay due to friction
+        assert!(game.player.velocity.x.abs() < 100.0);
+    }
+
+    #[test]
+    fn test_player_jumps() {
+        let mut game = GameState::new();
+        game.start_game();
+        game.player.on_ground = true;
+        
+        // Jump
+        game.handle_input(false, false, true, false, false);
+        
+        // Player should be jumping
+        assert!(game.player.velocity.y < 0.0);
+        assert!(!game.player.on_ground);
+    }
+
+    #[test]
+    fn test_timer_decrements() {
+        let mut game = GameState::new();
+        game.start_game();
+        
+        let initial_time = game.time_remaining;
+        
+        // Update for 1 second (60 frames)
+        for _ in 0..60 {
+            game.update(1.0 / 60.0);
+        }
+        
+        // Timer should have decreased
+        assert!(game.time_remaining < initial_time);
+    }
 }

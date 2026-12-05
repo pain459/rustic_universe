@@ -23,6 +23,8 @@ pub struct GameState {
     pub coins: u32,
     pub lives: u32,
     pub time_remaining: u16,
+    /// Timer accumulator for smooth decrementing
+    timer_accumulator: f32,
     /// Game state
     pub state: GameStateEnum,
 }
@@ -52,6 +54,7 @@ impl GameState {
             coins: 0,
             lives: 4,
             time_remaining: 400,
+            timer_accumulator: 0.0,
             state: GameStateEnum::Title,
         }
     }
@@ -101,22 +104,18 @@ impl GameState {
 
     /// Update game timer
     fn update_timer(&mut self, dt: f32) {
-        // Decrement timer (approximately 1 unit per second)
-        if dt > 0.0 {
-            let timer_decrement = dt * 2.0; // Adjust speed
-            if timer_decrement >= 1.0 {
-                // Convert f32 to u16 safely
-                let decrement_u16 = if timer_decrement > u16::MAX as f32 {
-                    u16::MAX
-                } else {
-                    timer_decrement as u16
-                };
-                self.time_remaining = self.time_remaining.saturating_sub(decrement_u16);
-
-                // Time's up!
-                if self.time_remaining == 0 {
-                    self.player.die();
-                }
+        // Accumulate time and decrement timer smoothly
+        self.timer_accumulator += dt * 2.0; // 2 units per second
+        
+        // Decrement timer when accumulator >= 1.0
+        while self.timer_accumulator >= 1.0 {
+            self.time_remaining = self.time_remaining.saturating_sub(1);
+            self.timer_accumulator -= 1.0;
+            
+            // Time's up!
+            if self.time_remaining == 0 {
+                self.player.die();
+                break;
             }
         }
     }
@@ -131,6 +130,54 @@ impl GameState {
         self.coins = 0;
         self.lives = 4;
         self.time_remaining = 400;
+    }
+    
+    /// Handle continuous input (called every frame)
+    pub fn handle_input(&mut self, left: bool, right: bool, jump: bool, run: bool, duck: bool) {
+        if self.state != GameStateEnum::Playing {
+            return;
+        }
+        
+        // Handle horizontal movement
+        if left {
+            self.player.velocity.x = if run { -150.0 } else { -100.0 };
+            self.player.facing = -1;
+            if self.player.on_ground {
+                self.player.animation = if run { 
+                    crate::player::Animation::Running 
+                } else { 
+                    crate::player::Animation::Walking 
+                };
+            }
+        } else if right {
+            self.player.velocity.x = if run { 150.0 } else { 100.0 };
+            self.player.facing = 1;
+            if self.player.on_ground {
+                self.player.animation = if run { 
+                    crate::player::Animation::Running 
+                } else { 
+                    crate::player::Animation::Walking 
+                };
+            }
+        } else {
+            // No horizontal input - stop moving
+            self.player.velocity.x = 0.0;
+            if self.player.on_ground {
+                self.player.animation = crate::player::Animation::Idle;
+            }
+        }
+        
+        // Handle jump
+        if jump && self.player.on_ground {
+            self.player.velocity.y = -300.0;
+            self.player.on_ground = false;
+            self.player.animation = crate::player::Animation::Jumping;
+        }
+        
+        // Handle duck
+        if duck && self.player.on_ground && self.player.state == crate::player::PlayerState::Super {
+            self.player.animation = crate::player::Animation::Ducking;
+        }
     }
 
     /// Pause the game
