@@ -1,6 +1,8 @@
 //! Player Controller
-//! 
+//!
 //! Player movement, states, and animations.
+
+use crate::levels::Level;
 
 /// 2D vector
 #[derive(Debug, Clone, Copy)]
@@ -116,8 +118,8 @@ impl Player {
     
     /// Update player (called every frame)
     ///
-    /// `ground_y` is the world-space Y of the walkable surface.
-    pub fn update(&mut self, dt: f32, ground_y: f32) {
+    /// Collides the player against the level's tile map.
+    pub fn update(&mut self, dt: f32, level: &Level) {
         // Update invincibility
         if self.invincible {
             self.invincible_timer -= dt;
@@ -130,7 +132,7 @@ impl Player {
         self.update_animation(dt);
         
         // Apply physics
-        self.apply_physics(dt, ground_y);
+        self.apply_physics(dt, level);
     }
     
     /// Move left
@@ -183,43 +185,141 @@ impl Player {
         }
     }
     
-    /// Apply physics against a ground surface.
+    /// Apply physics against the level's tile map.
     ///
-    /// `ground_y` is the world-space Y of the walkable surface (the top of the
-    /// ground tiles). The player's feet are at `position.y + hitbox_height`.
-    fn apply_physics(&mut self, dt: f32, ground_y: f32) {
-        // Gravity
+    /// Resolves horizontal and vertical movement separately against solid
+    /// tiles, so the player can stand on platforms, be blocked by pipes, and
+    /// bump their head on blocks from below.
+    fn apply_physics(&mut self, dt: f32, level: &Level) {
         const GRAVITY: f32 = 800.0;
-        self.velocity.y += GRAVITY * dt;
-
-        // Terminal velocity
         const MAX_FALL_SPEED: f32 = 400.0;
+        const TILE: f32 = 16.0;
+
+        // Gravity
+        self.velocity.y += GRAVITY * dt;
         if self.velocity.y > MAX_FALL_SPEED {
             self.velocity.y = MAX_FALL_SPEED;
         }
 
-        // Apply velocity
-        self.position.x += self.velocity.x * dt;
-        self.position.y += self.velocity.y * dt;
+        let height = self.hitbox_height();
+        let width = 16.0;
 
-        // Ground collision: feet must not sink below the surface.
-        let feet = self.position.y + self.hitbox_height();
-        if feet >= ground_y {
-            self.position.y = ground_y - self.hitbox_height();
-            self.velocity.y = 0.0;
-            if !self.on_ground {
-                self.on_ground = true;
-                if self.animation == Animation::Jumping || self.animation == Animation::Falling {
-                    self.animation = Animation::Idle;
+        // --- Horizontal movement ---
+        self.position.x += self.velocity.x * dt;
+
+        // Clamp to the level's left edge.
+        if self.position.x < 0.0 {
+            self.position.x = 0.0;
+            self.velocity.x = 0.0;
+        }
+
+        // Resolve horizontal collisions against solid tiles.
+        // Find the leftmost solid tile column the player's leading edge is
+        // entering, so we can snap flush against it.
+        let mut blocking_col: Option<i64> = None;
+
+        if self.velocity.x != 0.0 {
+            let probe_x = if self.velocity.x > 0.0 {
+                self.position.x + width
+            } else {
+                self.position.x
+            };
+
+            for tile_y in self.overlapping_tile_rows() {
+                let col = (probe_x / TILE).floor() as i64;
+                if col < 0 {
+                    continue;
+                }
+                if let Some(tile) = level.get_tile(col as u32, tile_y as u32) {
+                    if tile.solid {
+                        blocking_col = Some(col);
+                        break;
+                    }
                 }
             }
+        }
+
+        if let Some(col) = blocking_col {
+            if self.velocity.x > 0.0 {
+                // Snap so the player's right edge sits on the tile's left edge.
+                self.position.x = (col as f32) * TILE - width;
+            } else {
+                // Snap so the player's left edge sits on the tile's right edge.
+                self.position.x = ((col as f32) + 1.0) * TILE;
+            }
+            self.velocity.x = 0.0;
+        }
+
+        // --- Vertical movement ---
+        self.position.y += self.velocity.y * dt;
+
+        let mut landed_row: Option<i64> = None;
+        let mut bumped_row: Option<i64> = None;
+
+        for tile_x in self.overlapping_tile_cols(width) {
+            if tile_x < 0 {
+                continue;
+            }
+
+            // Falling: probe below the feet.
+            if self.velocity.y > 0.0 {
+                let probe_y = self.position.y + height;
+                let row = (probe_y / TILE).floor() as i64;
+                if let Some(tile) = level.get_tile(tile_x as u32, row as u32) {
+                    if tile.solid {
+                        landed_row = Some(row);
+                        break;
+                    }
+                }
+            }
+            // Rising: probe above the head.
+            else if self.velocity.y < 0.0 {
+                let probe_y = self.position.y;
+                let row = (probe_y / TILE).floor() as i64;
+                if let Some(tile) = level.get_tile(tile_x as u32, row as u32) {
+                    if tile.solid {
+                        bumped_row = Some(row);
+                        break;
+                    }
+                }
+            }
+        }
+
+        if let Some(row) = landed_row {
+            // Rest on top of the tile.
+            self.position.y = (row as f32) * TILE - height;
+            self.velocity.y = 0.0;
+            self.on_ground = true;
+            if self.animation == Animation::Jumping || self.animation == Animation::Falling {
+                self.animation = Animation::Idle;
+            }
+        } else if let Some(row) = bumped_row {
+            // Push back down below the tile.
+            self.position.y = ((row as f32) + 1.0) * TILE;
+            self.velocity.y = 0.0;
+            self.on_ground = false;
         } else {
-            // Airborne: switch to falling animation on the way down.
+            // Airborne.
             self.on_ground = false;
             if self.velocity.y > 0.0 && self.animation == Animation::Jumping {
                 self.animation = Animation::Falling;
             }
         }
+    }
+
+    /// Tile rows the player's vertical extent currently overlaps.
+    fn overlapping_tile_rows(&self) -> std::ops::RangeInclusive<i64> {
+        let height = self.hitbox_height();
+        let first = (self.position.y / 16.0).floor() as i64;
+        let last = ((self.position.y + height - 0.01) / 16.0).floor() as i64;
+        first..=last
+    }
+
+    /// Tile columns the player's horizontal extent currently overlaps.
+    fn overlapping_tile_cols(&self, width: f32) -> std::ops::RangeInclusive<i64> {
+        let first = (self.position.x / 16.0).floor() as i64;
+        let last = ((self.position.x + width - 0.01) / 16.0).floor() as i64;
+        first..=last
     }
 
     /// Height of the player's collision box for the current state.

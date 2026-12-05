@@ -27,6 +27,7 @@ pub enum TileType {
     Platform,
     Water,
     Lava,
+    Flagpole,
 }
 
 /// A single tile in the level
@@ -57,6 +58,8 @@ pub struct Level {
     pub bg_color: (u8, u8, u8),
     /// Extracted level data from ROM
     pub rom_data: Option<LevelData>,
+    /// Tile column holding the goal flag. Reaching it completes the level.
+    pub goal_tile_x: u32,
 }
 
 impl Level {
@@ -99,6 +102,7 @@ impl Level {
             height,
             bg_color: (100, 150, 255), // Sky blue
             rom_data: None,
+            goal_tile_x: 0,
         };
 
         level.build_world_1_1();
@@ -174,6 +178,16 @@ impl Level {
                     tile.tile_type = TileType::HardBlock;
                     tile.solid = true;
                 }
+            }
+        }
+
+        // Flagpole marking the goal.
+        self.goal_tile_x = 170;
+        for dy in 0..7u32 {
+            let y = (self.height - 3) - dy;
+            if let Some(tile) = self.tiles.get_mut(((y * self.width) + self.goal_tile_x) as usize) {
+                tile.tile_type = TileType::Flagpole;
+                tile.solid = false;
             }
         }
     }

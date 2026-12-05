@@ -101,6 +101,7 @@ impl SuperMarioApp {
                     TileType::Platform => egui::Color32::from_rgb(90, 90, 90),
                     TileType::Water => egui::Color32::from_rgb(40, 90, 200),
                     TileType::Lava => egui::Color32::from_rgb(220, 60, 20),
+                    TileType::Flagpole => egui::Color32::from_rgb(240, 240, 240),
                     TileType::Empty => continue,
                 };
 

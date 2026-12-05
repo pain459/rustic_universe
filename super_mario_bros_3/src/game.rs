@@ -78,7 +78,18 @@ impl GameState {
     /// Update while playing
     fn update_playing(&mut self, dt: f32) {
         // Update player
-        self.player.update(dt, self.level.ground_y());
+        self.player.update(dt, &self.level);
+
+        // Fell off the bottom of the level?
+        if self.player.position.y > self.level.height as f32 * 16.0 + 64.0 {
+            self.lose_life();
+        }
+
+        // Reached the goal flag?
+        let goal_x = self.level.goal_tile_x as f32 * 16.0;
+        if self.player.position.x + 16.0 >= goal_x {
+            self.state = GameStateEnum::LevelComplete;
+        }
 
         // Update entities (World owns them, no borrow conflict)
         self.world.update(dt, &self.level);
@@ -126,6 +137,20 @@ impl GameState {
                 break;
             }
         }
+    }
+
+    /// Lose a life and respawn at the level start.
+    fn lose_life(&mut self) {
+        self.lives = self.lives.saturating_sub(1);
+
+        if self.lives == 0 {
+            self.state = GameStateEnum::GameOver;
+            return;
+        }
+
+        // Respawn.
+        self.player.reset();
+        self.camera_x = 0.0;
     }
 
     /// Start a new game
