@@ -247,9 +247,13 @@ impl eframe::App for SuperMarioApp {
 }
 
 fn main() -> eframe::Result<()> {
+    // Print build identity so we can confirm which binary is running.
+    eprintln!("SMB3 build: {}", env!("SMB3_BUILD_ID"));
+
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([800.0, 600.0])
+            .with_min_inner_size([400.0, 300.0])
             .with_title("Super Mario Bros. 3 - Rust Reimplementation"),
         ..Default::default()
     };

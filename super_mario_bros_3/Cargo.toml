@@ -3,6 +3,9 @@ name = "super_mario_bros_3"
 version = "0.1.0"
 edition = "2021"
 
+[lints]
+workspace = true
+
 [dependencies]
 # Utilities
 bitflags = "2.4"
@@ -16,6 +19,3 @@ rodio = "0.17"
 
 [dev-dependencies]
 approx = "0.5"
-
-[lints]
-workspace = true
