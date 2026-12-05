@@ -153,9 +153,9 @@ pub fn app() -> App {
 
     // Per-frame systems - adding back one by one to find the conflict.
     app.add_systems(Update, input::read_input);
+    app.add_systems(Update, input::handle_mode_switch);
     
     // Temporarily disabled to isolate B0002 conflict:
-    // app.add_systems(Update, input::handle_mode_switch);
     // app.add_systems(Update, car::drive_car);
     // app.add_systems(Update, pedestrian::move_pedestrian);
     // app.add_systems(Update, camera::update_camera);
