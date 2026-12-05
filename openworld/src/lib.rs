@@ -63,19 +63,65 @@ fn spawn_all(
     mut car_ref: ResMut<CarRef>,
     mut ped_ref: ResMut<PedRef>,
 ) {
-    // Spawn city.
-    city::spawn_city_inner(&mut commands, &mut meshes, &mut materials);
+    // Spawn city inline.
+    let total = 5.0 * 40.0 + 6.0 * 8.0; // GRID * BLOCK_SIZE + (GRID+1) * ROAD_WIDTH
+    let origin = total / 2.0;
+    
+    commands.spawn((
+        Mesh3d(meshes.add(Cuboid::new(total, 0.5, total).mesh().build())),
+        MeshMaterial3d(materials.add(StandardMaterial {
+            base_color: Color::srgb(0.18, 0.22, 0.16),
+            ..default()
+        })),
+        Transform::from_translation(Vec3::new(origin, -0.25, origin)),
+        RigidBody::Fixed,
+        Collider::cuboid(total / 2.0, 0.25, total / 2.0),
+    ));
 
-    // Spawn car.
-    let car_entity = car::spawn_car_inner(&mut commands, &mut meshes, &mut materials);
+    // Spawn car inline.
+    let car_mesh = meshes.add(Cuboid::new(2.0, 1.2, 4.5).mesh().build());
+    let car_mat = materials.add(StandardMaterial {
+        base_color: Color::srgb(0.75, 0.15, 0.15),
+        ..default()
+    });
+    let car_entity = commands
+        .spawn((
+            Mesh3d(car_mesh),
+            MeshMaterial3d(car_mat),
+            Transform::from_translation(Vec3::new(0.0, 1.1, 0.0)),
+            RigidBody::Dynamic,
+            Velocity::zero(),
+            Collider::cuboid(1.0, 0.6, 2.25),
+            LockedAxes::TRANSLATION_LOCKED_X | LockedAxes::TRANSLATION_LOCKED_Z,
+        ))
+        .id();
     car_ref.entity = Some(car_entity);
 
-    // Spawn pedestrian.
-    let ped_entity = pedestrian::spawn_pedestrian_inner(&mut commands, &mut meshes, &mut materials);
+    // Spawn pedestrian inline.
+    let ped_mesh = meshes.add(Cuboid::new(0.5, 1.8, 0.5).mesh().build());
+    let ped_mat = materials.add(StandardMaterial {
+        base_color: Color::srgb(0.2, 0.4, 0.8),
+        ..default()
+    });
+    let ped_entity = commands
+        .spawn((
+            Mesh3d(ped_mesh),
+            MeshMaterial3d(ped_mat),
+            Transform::from_translation(Vec3::new(3.0, 1.4, 0.0)),
+            RigidBody::Dynamic,
+            Velocity::zero(),
+            Collider::cuboid(0.25, 0.9, 0.25),
+            LockedAxes::TRANSLATION_LOCKED_X | LockedAxes::TRANSLATION_LOCKED_Z,
+        ))
+        .id();
     ped_ref.entity = Some(ped_entity);
 
-    // Spawn camera.
-    camera::spawn_camera_inner(&mut commands);
+    // Spawn camera inline.
+    commands.spawn((
+        Camera3d::default(),
+        camera::CameraMarker,
+        Transform::from_translation(Vec3::new(0.0, 6.0, -10.0)),
+    ));
 }
 
 pub fn app() -> App {
