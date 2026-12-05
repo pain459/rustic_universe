@@ -5,10 +5,14 @@
 
 use std::process::{Command, Stdio};
 use std::io::Write;
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::Duration;
 
 /// Sound manager for Tetris game events with authentic sounds
 pub struct SoundManager {
     enabled: bool,
+    music_playing: Arc<Mutex<bool>>,
 }
 
 impl SoundManager {
@@ -16,6 +20,163 @@ impl SoundManager {
     pub fn new() -> Self {
         Self {
             enabled: true,
+            music_playing: Arc::new(Mutex::new(false)),
+        }
+    }
+
+    /// Start background music (Korobeiniki - Tetris theme)
+    pub fn start_background_music(&self) {
+        if !self.enabled {
+            return;
+        }
+
+        let music_playing = self.music_playing.clone();
+        let mut playing = music_playing.lock().unwrap();
+        
+        if *playing {
+            return; // Already playing
+        }
+        
+        *playing = true;
+        drop(playing);
+
+        // Generate Korobeiniki melody in a separate thread
+        thread::spawn(move || {
+            Self::play_korobeiniki_loop(music_playing);
+        });
+    }
+
+    /// Stop background music
+    pub fn stop_background_music(&self) {
+        let mut playing = self.music_playing.lock().unwrap();
+        *playing = false;
+    }
+
+    /// Play Korobeiniki melody (Tetris theme)
+    fn play_korobeiniki_loop(music_playing: Arc<Mutex<bool>>) {
+        // Korobeiniki melody notes (frequency, duration in ms)
+        let melody = vec![
+            // A section
+            (659.25, 400), // E5
+            (494.0, 200),  // B4
+            (523.25, 200), // C5
+            (440.0, 200),  // A4
+            (440.0, 200),  // A4
+            (523.25, 200), // C5
+            (659.25, 200), // E5
+            (587.33, 200), // D5
+            (523.25, 200), // C5
+            (440.0, 400),  // A4
+            
+            // B section
+            (440.0, 200),  // A4
+            (523.25, 200), // C5
+            (659.25, 200), // E5
+            (740.0, 200),  // F#5
+            (880.0, 400),  // A5
+            
+            // Repeat A section
+            (659.25, 200), // E5
+            (587.33, 200), // D5
+            (523.25, 400), // C5
+            (440.0, 200),  // A4
+            (440.0, 200),  // A4
+            (523.25, 200), // C5
+            (659.25, 200), // E5
+            (587.33, 200), // D5
+            (523.25, 200), // C5
+            (440.0, 400),  // A4
+        ];
+
+        loop {
+            {
+                let playing = music_playing.lock().unwrap();
+                if !*playing {
+                    break;
+                }
+            }
+
+            for &(freq, duration) in &melody {
+                {
+                    let playing = music_playing.lock().unwrap();
+                    if !*playing {
+                        return;
+                    }
+                }
+
+                // Generate note
+                let samples = Self::generate_note(freq, duration, 0.15);
+                Self::play_note_samples(samples);
+                
+                // Wait for note duration
+                thread::sleep(Duration::from_millis(duration));
+            }
+        }
+    }
+
+    /// Generate a note (sine wave with envelope)
+    fn generate_note(frequency: f32, duration_ms: u64, volume: f32) -> Vec<f32> {
+        let sample_rate = 44100u32;
+        let num_samples = (sample_rate as u64 * duration_ms / 1000) as usize;
+        
+        (0..num_samples)
+            .map(|i| {
+                let t = i as f32 / sample_rate as f32;
+                let phase = (t * frequency) % 1.0;
+                // Sine wave with simple envelope
+                let envelope = if i < num_samples / 10 {
+                    i as f32 / (num_samples / 10) as f32 // Attack
+                } else if i > num_samples * 9 / 10 {
+                    (num_samples - i) as f32 / (num_samples / 10) as f32 // Release
+                } else {
+                    1.0
+                };
+                (phase * 2.0 * std::f32::consts::PI).sin() * volume * envelope
+            })
+            .collect()
+    }
+
+    /// Play note samples
+    fn play_note_samples(samples: Vec<f32>) {
+        // Convert f32 samples to 16-bit PCM
+        let mut pcm_data = Vec::with_capacity(samples.len() * 2);
+        for &sample in &samples {
+            let int_sample = (sample * 32767.0).clamp(-32768.0, 32767.0) as i16;
+            pcm_data.extend_from_slice(&int_sample.to_le_bytes());
+        }
+        
+        // Create WAV header
+        let mut wav_data = Vec::new();
+        
+        // RIFF header
+        wav_data.extend_from_slice(b"RIFF");
+        wav_data.extend_from_slice(&((pcm_data.len() + 36) as u32).to_le_bytes());
+        wav_data.extend_from_slice(b"WAVE");
+        
+        // fmt chunk
+        wav_data.extend_from_slice(b"fmt ");
+        wav_data.extend_from_slice(&16u32.to_le_bytes());
+        wav_data.extend_from_slice(&1u16.to_le_bytes());
+        wav_data.extend_from_slice(&1u16.to_le_bytes());
+        wav_data.extend_from_slice(&44100u32.to_le_bytes());
+        wav_data.extend_from_slice(&88200u32.to_le_bytes());
+        wav_data.extend_from_slice(&2u16.to_le_bytes());
+        wav_data.extend_from_slice(&16u16.to_le_bytes());
+        
+        // data chunk
+        wav_data.extend_from_slice(b"data");
+        wav_data.extend_from_slice(&(pcm_data.len() as u32).to_le_bytes());
+        wav_data.extend_from_slice(&pcm_data);
+        
+        // Write to temporary file and play
+        if let Ok(mut file) = std::fs::File::create("/tmp/tetris_music.wav") {
+            if file.write_all(&wav_data).is_ok() {
+                let _ = Command::new("afplay")
+                    .arg("/tmp/tetris_music.wav")
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .spawn();
+            }
         }
     }
 

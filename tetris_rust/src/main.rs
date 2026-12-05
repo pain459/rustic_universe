@@ -20,11 +20,14 @@ struct TetrisApp {
 
 impl TetrisApp {
     fn new(_cc: &eframe::CreationContext<'_>) -> Self {
+        let sound_manager = SoundManager::new();
+        sound_manager.start_background_music();
+        
         Self {
             game_state: GameState::new(),
             is_paused: false,
             last_update: std::time::Instant::now(),
-            sound_manager: SoundManager::new(),
+            sound_manager,
             previous_lines: 0,
         }
     }
@@ -62,11 +65,13 @@ impl TetrisApp {
             self.game_state.reset();
             self.is_paused = false;
             self.previous_lines = 0;
+            self.sound_manager.start_background_music();
         }
     }
 
     fn update(&mut self) {
         if self.is_paused || self.game_state.is_game_over() {
+            self.sound_manager.stop_background_music();
             return;
         }
 
@@ -86,6 +91,7 @@ impl TetrisApp {
             // Check for game over
             if self.game_state.is_game_over() && !self.is_paused {
                 self.sound_manager.play_game_over();
+                self.sound_manager.stop_background_music();
             }
             
             self.last_update = now;
