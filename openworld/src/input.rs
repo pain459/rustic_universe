@@ -69,7 +69,7 @@ pub fn handle_mode_switch(
     ped_ref: Res<crate::PedRef>,
     mut last_car: ResMut<LastCarTransform>,
     mut commands: Commands,
-    car_tf: Single<&Transform, With<crate::CarRef>>,
+    car_tf: Single<&Transform, (With<crate::CarRef>, Without<crate::PedRef>)>,
     mut ped_tf: Single<&mut Transform, With<crate::PedRef>>,
 ) {
     if !input.just_pressed(KeyCode::KeyF) {

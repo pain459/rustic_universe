@@ -62,7 +62,7 @@ pub fn app() -> App {
         DefaultPlugins.set(WindowPlugin {
             primary_window: Some(Window {
                 title: "openworld".into(),
-                resolution: (1280.0, 720.0).into(),
+                resolution: (1280, 720).into(),
                 ..default()
             }),
             ..default()
@@ -70,13 +70,7 @@ pub fn app() -> App {
     );
 
     // Physics
-    app.add_plugins(
-        RapierPhysicsPlugin::new(RapierConfiguration {
-            gravity: Vec3::new(0.0, -9.81, 0.0),
-            ..default()
-        })
-        .build(),
-    );
+    app.add_plugins(RapierPhysicsPlugin::<()>::default());
 
     // State
     app.init_resource::<PlayerMode>()

@@ -22,15 +22,17 @@ const PED_D: f32 = 0.5;
 pub fn spawn_pedestrian(world: &mut World) {
     let ped = world
         .spawn((
-            PbrAsset {
+            StandardMaterial {
                 base_color: Color::srgb(0.2, 0.4, 0.8),
                 ..default()
             },
-            Mesh3d(bevy::render::mesh::shape::Cube::new(PED_W, PED_H, PED_D)),
-            Transform::from_translation(Vec3::new(3.0, PED_H / 2.0 + 0.5, 0.0)),
+            Mesh3d(Cube.mesh().build()),
+            Transform::from_translation(Vec3::new(3.0, PED_H / 2.0 + 0.5, 0.0))
+                .with_scale(Vec3::new(PED_W, PED_H, PED_D)),
             RigidBody::Dynamic,
+            Velocity::zero(),
             Collider::cuboid(PED_W / 2.0, PED_H / 2.0, PED_D / 2.0),
-            LockedAxes::LOCK_TRANSLATION_X | LockedAxes::LOCK_TRANSLATION_Z,
+            LockedAxes::TRANSLATION_LOCKED_X | LockedAxes::TRANSLATION_LOCKED_Z,
         ))
         .id();
 
@@ -48,7 +50,7 @@ pub fn move_pedestrian(
     mode: Res<PlayerMode>,
     camera_transform: Single<&Transform, With<crate::camera::CameraMarker>>,
     ped_ref: Res<PedRef>,
-    mut bodies: Query<&mut RigidBody>,
+    mut velocities: Query<&mut Velocity>,
 ) {
     if *mode != PlayerMode::OnFoot {
         return;
@@ -56,7 +58,7 @@ pub fn move_pedestrian(
     let Some(ped_e) = ped_ref.entity else {
         return;
     };
-    let Ok(mut body) = bodies.get_mut(ped_e) else {
+    let Ok(mut vel) = velocities.get_mut(ped_e) else {
         return;
     };
 
@@ -85,5 +87,5 @@ pub fn move_pedestrian(
         move_dir = move_dir.normalize() * speed;
     }
 
-    body.set_linvel(Vec3::new(move_dir.x, body.linvel().y, move_dir.z), true);
+    vel.linear = Vec3::new(move_dir.x, vel.linear.y, move_dir.z);
 }

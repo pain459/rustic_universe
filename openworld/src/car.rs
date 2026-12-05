@@ -30,15 +30,17 @@ const CAR_L: f32 = 4.5;
 pub fn spawn_car(world: &mut World) {
     let car = world
         .spawn((
-            PbrAsset {
+            StandardMaterial {
                 base_color: Color::srgb(0.75, 0.15, 0.15),
                 ..default()
             },
-            Mesh3d(bevy::render::mesh::shape::Cube::new(CAR_W, CAR_H, CAR_L)),
-            Transform::from_translation(Vec3::new(0.0, CAR_H / 2.0 + 0.5, 0.0)),
+            Mesh3d(Cube.mesh().build()),
+            Transform::from_translation(Vec3::new(0.0, CAR_H / 2.0 + 0.5, 0.0))
+                .with_scale(Vec3::new(CAR_W, CAR_H, CAR_L)),
             RigidBody::Dynamic,
+            Velocity::zero(),
             Collider::cuboid(CAR_W / 2.0, CAR_H / 2.0, CAR_L / 2.0),
-            LockedAxes::LOCK_TRANSLATION_X | LockedAxes::LOCK_TRANSLATION_Z,
+            LockedAxes::TRANSLATION_LOCKED_X | LockedAxes::TRANSLATION_LOCKED_Z,
         ))
         .id();
 
@@ -55,8 +57,9 @@ pub fn drive_car(
     input: Res<InputState>,
     mode: Res<PlayerMode>,
     car_ref: Res<CarRef>,
-    mut bodies: Query<&mut RigidBody, With<RapierRigidBody>>,
-    mut transforms: Query<&mut Transform, With<RapierRigidBody>>,
+    mut bodies: Query<&mut RigidBody>,
+    mut velocities: Query<&mut Velocity>,
+    mut transforms: Query<&mut Transform>,
 ) {
     if *mode != PlayerMode::Driving {
         return;
@@ -68,6 +71,9 @@ pub fn drive_car(
     let Ok(mut body) = bodies.get_mut(car_e) else {
         return;
     };
+    let Ok(mut vel) = velocities.get_mut(car_e) else {
+        return;
+    };
     let Ok(mut tf) = transforms.get_mut(car_e) else {
         return;
     };
@@ -75,8 +81,7 @@ pub fn drive_car(
     let forward = tf.rotation * Vec3::new(0.0, 0.0, 1.0);
 
     // Current speed along the forward axis.
-    let vel = body.linvel();
-    let speed = vel.dot(forward);
+    let speed = vel.linear.dot(forward);
 
     // Throttle / brake / coast.
     let mut accel = 0.0;

@@ -31,11 +31,8 @@ pub fn spawn_camera(world: &mut World) {
 /// Updates the camera to follow the player-controlled entity.
 pub fn update_camera(
     mode: Res<PlayerMode>,
-    mut cameras: Query<
-        &mut Transform,
-        With<CameraMarker>,
-    >,
-    mut targets: Query<&Transform, With<PlayerControlled>>,
+    mut cameras: Query<&mut Transform, With<CameraMarker>>,
+    targets: Query<&Transform, With<PlayerControlled>>,
 ) {
     let Ok(cam_tf) = cameras.get_single_mut() else {
         return;
