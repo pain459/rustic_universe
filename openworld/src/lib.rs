@@ -80,6 +80,7 @@ pub fn app() -> App {
         .init_resource::<input::InputState>();
 
     // Startup: build the world, then the actors, then the camera.
+    // Chain them to avoid conflicting mutable access to Assets resources.
     app.add_systems(
         Startup,
         (
@@ -87,7 +88,8 @@ pub fn app() -> App {
             car::spawn_car,
             pedestrian::spawn_pedestrian,
             camera::spawn_camera,
-        ),
+        )
+            .chain(),
     );
 
     // Per-frame: read input, then simulate, then update the camera.

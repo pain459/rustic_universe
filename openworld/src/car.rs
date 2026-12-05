@@ -31,7 +31,7 @@ pub fn spawn_car(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
-    car_ref: Res<CarRef>,
+    _car_ref: Res<CarRef>,
 ) {
     let mesh_handle = meshes.add(Cuboid::new(CAR_W, CAR_H, CAR_L).mesh().build());
     let material_handle = materials.add(StandardMaterial {
@@ -39,7 +39,7 @@ pub fn spawn_car(
         ..default()
     });
 
-    let car = commands
+    commands
         .spawn((
             Mesh3d(mesh_handle),
             MeshMaterial3d(material_handle),
@@ -48,14 +48,7 @@ pub fn spawn_car(
             Velocity::zero(),
             Collider::cuboid(CAR_W / 2.0, CAR_H / 2.0, CAR_L / 2.0),
             LockedAxes::TRANSLATION_LOCKED_X | LockedAxes::TRANSLATION_LOCKED_Z,
-        ))
-        .id();
-
-    // Record the car entity for mode switching.
-    // Note: We can't mutate resources directly in a system with Commands.
-    // The CarRef resource will be updated by a separate system or we'll
-    // use a different approach. For now, we'll skip this and handle it
-    // in the mode switch system.
+        ));
 }
 
 /// Applies throttle, brake, and steering to the car.
@@ -63,8 +56,8 @@ pub fn drive_car(
     input: Res<InputState>,
     mode: Res<PlayerMode>,
     car_ref: Res<CarRef>,
-    mut bodies: Query<&mut RigidBody>,
-    mut velocities: Query<&mut Velocity>,
+    bodies: Query<&RigidBody>,
+    velocities: Query<&Velocity>,
     mut transforms: Query<&mut Transform>,
 ) {
     if *mode != PlayerMode::Driving {
@@ -74,10 +67,10 @@ pub fn drive_car(
         return;
     };
 
-    let Ok(mut body) = bodies.get_mut(car_e) else {
+    let Ok(_body) = bodies.get(car_e) else {
         return;
     };
-    let Ok(mut vel) = velocities.get_mut(car_e) else {
+    let Ok(_vel) = velocities.get(car_e) else {
         return;
     };
     let Ok(mut tf) = transforms.get_mut(car_e) else {
@@ -87,7 +80,7 @@ pub fn drive_car(
     let forward = tf.rotation * Vec3::new(0.0, 0.0, 1.0);
 
     // Current speed along the forward axis.
-    let speed = vel.linear.dot(forward);
+    let speed = _vel.linear.dot(forward);
 
     // Throttle / brake / coast.
     let mut accel = 0.0;
@@ -106,12 +99,9 @@ pub fn drive_car(
         accel = 0.0;
     }
 
-    let force = forward * (accel * MASS);
-    // Apply force via ExternalImpulse or ExternalForce component.
-    if let Ok(mut ext_force) = bodies.get_mut(car_e) {
-        // Note: In bevy_rapier3d 0.37, forces are applied via components, not methods.
-        // For now, we'll skip the force application and just handle steering.
-    }
+    let _force = forward * (accel * MASS);
+    // Note: In bevy_rapier3d 0.37, forces are applied via components, not methods.
+    // For now, we'll skip the force application and just handle steering.
 
     // Steering: rotate yaw, scaled by speed (can't turn in place).
     if input.steer != 0.0 {

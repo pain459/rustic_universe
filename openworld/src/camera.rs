@@ -2,7 +2,6 @@
 //! with a smooth offset and look-at.
 
 use bevy::prelude::*;
-use bevy_rapier3d::prelude::*;
 
 use crate::{PlayerMode, PlayerControlled};
 
@@ -24,13 +23,12 @@ pub fn spawn_camera(world: &mut World) {
             Camera3d::default(),
             CameraMarker,
             Transform::from_translation(CAM_OFFSET),
-        ))
-        .id();
+        ));
 }
 
 /// Updates the camera to follow the player-controlled entity.
 pub fn update_camera(
-    mode: Res<PlayerMode>,
+    _mode: Res<PlayerMode>,
     mut cameras: Query<&mut Transform, With<CameraMarker>>,
     targets: Query<&Transform, With<PlayerControlled>>,
 ) {
