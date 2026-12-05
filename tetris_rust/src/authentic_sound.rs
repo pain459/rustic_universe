@@ -14,9 +14,6 @@ pub struct SoundManager {
 impl SoundManager {
     /// Create a new sound manager
     pub fn new() -> Self {
-        println!("Initializing authentic Tetris audio...");
-        println!("Using macOS afplay for audio playback");
-        
         Self {
             enabled: true,
         }
@@ -83,8 +80,6 @@ impl SoundManager {
             return;
         }
         
-        println!("Playing {} samples using afplay", samples.len());
-        
         // Convert f32 samples to 16-bit PCM
         let mut pcm_data = Vec::with_capacity(samples.len() * 2);
         for &sample in &samples {
@@ -116,34 +111,25 @@ impl SoundManager {
         wav_data.extend_from_slice(&pcm_data);
         
         // Write to temporary file and play with afplay
-        match std::fs::File::create("/tmp/tetris_sound.wav") {
-            Ok(mut file) => {
-                if file.write_all(&wav_data).is_ok() {
-                    // Play the file using afplay
-                    match Command::new("afplay")
-                        .arg("/tmp/tetris_sound.wav")
-                        .stdout(Stdio::null())
-                        .stderr(Stdio::null())
-                        .spawn() {
-                        Ok(_) => println!("afplay started"),
-                        Err(e) => eprintln!("Failed to start afplay: {}", e),
-                    }
-                }
+        if let Ok(mut file) = std::fs::File::create("/tmp/tetris_sound.wav") {
+            if file.write_all(&wav_data).is_ok() {
+                let _ = Command::new("afplay")
+                    .arg("/tmp/tetris_sound.wav")
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .spawn();
             }
-            Err(e) => eprintln!("Failed to create temporary WAV file: {}", e),
         }
     }
 
     /// Play move sound - short high pulse
     pub fn play_move(&self) {
-        println!("Playing move sound");
         let samples = self.generate_pulse(800.0, 30, 0.15, 0.5);
         self.play_samples(samples);
     }
 
     /// Play rotate sound - medium pulse with slight rise
     pub fn play_rotate(&self) {
-        println!("Playing rotate sound");
         let mut samples = self.generate_pulse(600.0, 20, 0.15, 0.3);
         // Add rising frequency
         let rise_samples = self.generate_pulse(800.0, 20, 0.15, 0.3);
@@ -153,7 +139,6 @@ impl SoundManager {
 
     /// Play drop sound - low thud with noise
     pub fn play_drop(&self) {
-        println!("Playing drop sound");
         let mut samples = self.generate_triangle(100.0, 50, 0.2);
         // Add noise for impact
         let noise = self.generate_noise(30, 0.1);
@@ -163,7 +148,6 @@ impl SoundManager {
 
     /// Play line clear sound - ascending sequence
     pub fn play_line_clear(&self) {
-        println!("Playing line clear sound");
         let mut samples = Vec::new();
         
         // Ascending notes: C, E, G, C (octave up)
@@ -184,7 +168,6 @@ impl SoundManager {
 
     /// Play game over sound - descending sequence
     pub fn play_game_over(&self) {
-        println!("Playing game over sound");
         let mut samples = Vec::new();
         
         // Descending notes: C, G, E, C (octave down)
@@ -205,7 +188,6 @@ impl SoundManager {
 
     /// Play hold sound - medium pulse
     pub fn play_hold(&self) {
-        println!("Playing hold sound");
         let samples = self.generate_pulse(500.0, 60, 0.15, 0.4);
         self.play_samples(samples);
     }

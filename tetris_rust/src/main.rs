@@ -285,8 +285,13 @@ impl eframe::App for TetrisApp {
 
                     // Controls (compact)
                     ui.group(|ui| {
-                        ui.label("← → Move  ↓ Drop  ↑ Rotate");
-                        ui.label("Space Hard Drop  C Hold  P Pause  R Reset");
+                        ui.label("LEFT/RIGHT: Move");
+                        ui.label("DOWN: Soft Drop");
+                        ui.label("UP: Rotate");
+                        ui.label("SPACE: Hard Drop");
+                        ui.label("C: Hold");
+                        ui.label("P: Pause");
+                        ui.label("R: Reset");
                     });
 
                     ui.add_space(10.0);
