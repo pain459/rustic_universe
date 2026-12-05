@@ -125,10 +125,10 @@ impl Ppu {
             },
             0x6 => {
                 if self.addr_latch == 0 {
-                    self.data = (self.data & 0x00FF) | ((value as u16 & 0x3F) << 8);
+                    self.data = ((self.data as u16 & 0x00FF) | ((value as u16 & 0x3F) << 8)) as u8;
                     self.addr_latch = 1;
                 } else {
-                    self.data = (self.data & 0xFF00) | value as u16;
+                    self.data = ((self.data as u16 & 0xFF00) | value as u16) as u8;
                     self.addr_latch = 0;
                 }
             },

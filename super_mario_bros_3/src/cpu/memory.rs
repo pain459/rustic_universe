@@ -108,6 +108,11 @@ impl Memory {
             0x4020..=0x5FFF => {
                 0
             },
+            // Unmapped space: $6000-$7FFF handled above, $8000-$FFFF handled below
+            // Add catch-all for any gaps
+            _ => {
+                0
+            },
             // Battery-backed RAM: $6000-$7FFF
             0x6000..=0x7FFF => {
                 if !self.prg_ram.is_empty() {
@@ -154,6 +159,10 @@ impl Memory {
             // APU and I/O: $4000-$401F
             0x4000..=0x401F => {
                 // APU will handle this
+            },
+            // Expansion ROM: $4020-$5FFF
+            0x4020..=0x5FFF => {
+                // Expansion ROM writes
             },
             // Battery-backed RAM: $6000-$7FFF
             0x6000..=0x7FFF => {

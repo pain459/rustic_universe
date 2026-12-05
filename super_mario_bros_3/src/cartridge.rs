@@ -7,7 +7,7 @@ use std::path::Path;
 
 /// iNES header structure
 #[derive(Debug, Clone)]
-pub struct ines_header {
+pub struct InesHeader {
     /// Magic number: "NES\x1a"
     pub magic: [u8; 4],
     /// PRG ROM banks (16KB each)
@@ -30,7 +30,7 @@ pub struct ines_header {
 #[derive(Debug, Clone)]
 pub struct Cartridge {
     /// iNES header
-    pub header: ines_header,
+    pub header: InesHeader,
     /// PRG ROM data
     pub prg_rom: Vec<u8>,
     /// CHR ROM data (video)
@@ -72,7 +72,7 @@ impl Cartridge {
         }
         
         // Parse header
-        let header = ines_header {
+        let header = InesHeader {
             magic: [data[0], data[1], data[2], data[3]],
             prg_banks: data[4],
             chr_banks: data[5],
@@ -192,7 +192,7 @@ impl Cartridge {
     }
 }
 
-impl ines_header {
+impl InesHeader {
     /// Get the mapper number from flags
     pub fn mapper(&self) -> u8 {
         (self.flags7 >> 4) | (self.flags6 & 0xF0)

@@ -12,14 +12,14 @@ pub fn execute(cpu: &mut Cpu6502) -> u32 {
     
     match opcode {
         // Load/Store
-        0xA9 => { cpu.registers.a = read_imm(cpu); set_zn(cpu, cpu.registers.a); 2 }
-        0xA5 => { cpu.registers.a = read_zp(cpu); set_zn(cpu, cpu.registers.a); 3 }
-        0xB5 => { cpu.registers.a = read_zp_x(cpu); set_zn(cpu, cpu.registers.a); 4 }
-        0xAD => { cpu.registers.a = read_abs(cpu) as u8; set_zn(cpu, cpu.registers.a); 4 }
-        0xBD => { cpu.registers.a = read_abs_x(cpu) as u8; set_zn(cpu, cpu.registers.a); 4 }
-        0xB9 => { cpu.registers.a = read_abs_y(cpu) as u8; set_zn(cpu, cpu.registers.a); 4 }
-        0xA1 => { cpu.registers.a = read_x_ind(cpu); set_zn(cpu, cpu.registers.a); 6 }
-        0xB1 => { cpu.registers.a = read_ind_y(cpu); set_zn(cpu, cpu.registers.a); 5 }
+        0xA9 => { let val = read_imm(cpu); cpu.registers.a = val; set_zn(cpu, val); 2 }
+        0xA5 => { let val = read_zp(cpu); cpu.registers.a = val; set_zn(cpu, val); 3 }
+        0xB5 => { let val = read_zp_x(cpu); cpu.registers.a = val; set_zn(cpu, val); 4 }
+        0xAD => { let val = read_abs(cpu) as u8; cpu.registers.a = val; set_zn(cpu, val); 4 }
+        0xBD => { let val = read_abs_x(cpu) as u8; cpu.registers.a = val; set_zn(cpu, val); 4 }
+        0xB9 => { let val = read_abs_y(cpu) as u8; cpu.registers.a = val; set_zn(cpu, val); 4 }
+        0xA1 => { let val = read_x_ind(cpu); cpu.registers.a = val; set_zn(cpu, val); 6 }
+        0xB1 => { let val = read_ind_y(cpu); cpu.registers.a = val; set_zn(cpu, val); 5 }
         
         0x85 => { write_zp(cpu, cpu.registers.a); 3 }
         0x95 => { write_zp_x(cpu, cpu.registers.a); 4 }
@@ -30,16 +30,16 @@ pub fn execute(cpu: &mut Cpu6502) -> u32 {
         0x91 => { write_ind_y(cpu, cpu.registers.a); 6 }
         
         // X register
-        0xA2 => { cpu.registers.x = read_imm(cpu); set_zn(cpu, cpu.registers.x); 2 }
-        0xA6 => { cpu.registers.x = read_zp(cpu); set_zn(cpu, cpu.registers.x); 3 }
-        0xB6 => { cpu.registers.x = read_zp_y(cpu); set_zn(cpu, cpu.registers.x); 4 }
-        0xAE => { cpu.registers.x = read_abs(cpu) as u8; set_zn(cpu, cpu.registers.x); 4 }
-        0xBE => { cpu.registers.x = read_abs_y(cpu) as u8; set_zn(cpu, cpu.registers.x); 4 }
-        0xA0 => { cpu.registers.y = read_imm(cpu); set_zn(cpu, cpu.registers.y); 2 }
-        0xA4 => { cpu.registers.y = read_zp(cpu); set_zn(cpu, cpu.registers.y); 3 }
-        0xB4 => { cpu.registers.y = read_zp_x(cpu); set_zn(cpu, cpu.registers.y); 4 }
-        0xAC => { cpu.registers.y = read_abs(cpu) as u8; set_zn(cpu, cpu.registers.y); 4 }
-        0xBC => { cpu.registers.y = read_abs_x(cpu) as u8; set_zn(cpu, cpu.registers.y); 4 }
+        0xA2 => { let val = read_imm(cpu); cpu.registers.x = val; set_zn(cpu, val); 2 }
+        0xA6 => { let val = read_zp(cpu); cpu.registers.x = val; set_zn(cpu, val); 3 }
+        0xB6 => { let val = read_zp_y(cpu); cpu.registers.x = val; set_zn(cpu, val); 4 }
+        0xAE => { let val = read_abs(cpu) as u8; cpu.registers.x = val; set_zn(cpu, val); 4 }
+        0xBE => { let val = read_abs_y(cpu) as u8; cpu.registers.x = val; set_zn(cpu, val); 4 }
+        0xA0 => { let val = read_imm(cpu); cpu.registers.y = val; set_zn(cpu, val); 2 }
+        0xA4 => { let val = read_zp(cpu); cpu.registers.y = val; set_zn(cpu, val); 3 }
+        0xB4 => { let val = read_zp_x(cpu); cpu.registers.y = val; set_zn(cpu, val); 4 }
+        0xAC => { let val = read_abs(cpu) as u8; cpu.registers.y = val; set_zn(cpu, val); 4 }
+        0xBC => { let val = read_abs_x(cpu) as u8; cpu.registers.y = val; set_zn(cpu, val); 4 }
         
         0x86 => { write_zp(cpu, cpu.registers.x); 3 }
         0x96 => { write_zp_y(cpu, cpu.registers.x); 4 }
@@ -56,62 +56,62 @@ pub fn execute(cpu: &mut Cpu6502) -> u32 {
         0x88 => { cpu.registers.y = cpu.registers.y.wrapping_sub(1); set_zn(cpu, cpu.registers.y); 2 }
         0xC8 => { cpu.registers.y = cpu.registers.y.wrapping_add(1); set_zn(cpu, cpu.registers.y); 2 }
         
-        // Arithmetic
-        0x69 => { adc(cpu, read_imm(cpu)); 2 }
-        0x65 => { adc(cpu, read_zp(cpu)); 3 }
-        0x75 => { adc(cpu, read_zp_x(cpu)); 4 }
-        0x6D => { adc(cpu, read_abs(cpu) as u8); 4 }
-        0x7D => { adc(cpu, read_abs_x(cpu) as u8); 4 }
-        0x79 => { adc(cpu, read_abs_y(cpu) as u8); 4 }
-        0x61 => { adc(cpu, read_x_ind(cpu)); 6 }
-        0x71 => { adc(cpu, read_ind_y(cpu)); 5 }
+        // Arithmetic - read value first, then operate
+        0x69 => { let val = read_imm(cpu); adc(cpu, val); 2 }
+        0x65 => { let val = read_zp(cpu); adc(cpu, val); 3 }
+        0x75 => { let val = read_zp_x(cpu); adc(cpu, val); 4 }
+        0x6D => { let val = read_abs(cpu) as u8; adc(cpu, val); 4 }
+        0x7D => { let val = read_abs_x(cpu) as u8; adc(cpu, val); 4 }
+        0x79 => { let val = read_abs_y(cpu) as u8; adc(cpu, val); 4 }
+        0x61 => { let val = read_x_ind(cpu); adc(cpu, val); 6 }
+        0x71 => { let val = read_ind_y(cpu); adc(cpu, val); 5 }
         
-        0xE9 => { sbc(cpu, read_imm(cpu)); 2 }
-        0xE5 => { sbc(cpu, read_zp(cpu)); 3 }
-        0xF5 => { sbc(cpu, read_zp_x(cpu)); 4 }
-        0xED => { sbc(cpu, read_abs(cpu) as u8); 4 }
-        0xFD => { sbc(cpu, read_abs_x(cpu) as u8); 4 }
-        0xF9 => { sbc(cpu, read_abs_y(cpu) as u8); 4 }
-        0xE1 => { sbc(cpu, read_x_ind(cpu)); 6 }
-        0xF1 => { sbc(cpu, read_ind_y(cpu)); 5 }
+        0xE9 => { let val = read_imm(cpu); sbc(cpu, val); 2 }
+        0xE5 => { let val = read_zp(cpu); sbc(cpu, val); 3 }
+        0xF5 => { let val = read_zp_x(cpu); sbc(cpu, val); 4 }
+        0xED => { let val = read_abs(cpu) as u8; sbc(cpu, val); 4 }
+        0xFD => { let val = read_abs_x(cpu) as u8; sbc(cpu, val); 4 }
+        0xF9 => { let val = read_abs_y(cpu) as u8; sbc(cpu, val); 4 }
+        0xE1 => { let val = read_x_ind(cpu); sbc(cpu, val); 6 }
+        0xF1 => { let val = read_ind_y(cpu); sbc(cpu, val); 5 }
         
-        // Compare
-        0xC9 => { compare(cpu, cpu.registers.a, read_imm(cpu)); 2 }
-        0xC5 => { compare(cpu, cpu.registers.a, read_zp(cpu)); 3 }
-        0xD5 => { compare(cpu, cpu.registers.a, read_zp_x(cpu)); 4 }
-        0xCD => { compare(cpu, cpu.registers.a, read_abs(cpu) as u8); 4 }
-        0xDD => { compare(cpu, cpu.registers.a, read_abs_x(cpu) as u8); 4 }
-        0xD9 => { compare(cpu, cpu.registers.a, read_abs_y(cpu) as u8); 4 }
+        // Compare - read value first
+        0xC9 => { let val = read_imm(cpu); let reg = cpu.registers.a; compare(cpu, reg, val); 2 }
+        0xC5 => { let val = read_zp(cpu); let reg = cpu.registers.a; compare(cpu, reg, val); 3 }
+        0xD5 => { let val = read_zp_x(cpu); let reg = cpu.registers.a; compare(cpu, reg, val); 4 }
+        0xCD => { let val = read_abs(cpu) as u8; let reg = cpu.registers.a; compare(cpu, reg, val); 4 }
+        0xDD => { let val = read_abs_x(cpu) as u8; let reg = cpu.registers.a; compare(cpu, reg, val); 4 }
+        0xD9 => { let val = read_abs_y(cpu) as u8; let reg = cpu.registers.a; compare(cpu, reg, val); 4 }
         
-        0xE0 => { compare(cpu, cpu.registers.x, read_imm(cpu)); 2 }
-        0xE4 => { compare(cpu, cpu.registers.x, read_zp(cpu)); 3 }
-        0xEC => { compare(cpu, cpu.registers.x, read_abs(cpu) as u8); 4 }
+        0xE0 => { let val = read_imm(cpu); let reg = cpu.registers.x; compare(cpu, reg, val); 2 }
+        0xE4 => { let val = read_zp(cpu); let reg = cpu.registers.x; compare(cpu, reg, val); 3 }
+        0xEC => { let val = read_abs(cpu) as u8; let reg = cpu.registers.x; compare(cpu, reg, val); 4 }
         
-        0xC0 => { compare(cpu, cpu.registers.y, read_imm(cpu)); 2 }
-        0xC4 => { compare(cpu, cpu.registers.y, read_zp(cpu)); 3 }
-        0xCC => { compare(cpu, cpu.registers.y, read_abs(cpu) as u8); 4 }
+        0xC0 => { let val = read_imm(cpu); let reg = cpu.registers.y; compare(cpu, reg, val); 2 }
+        0xC4 => { let val = read_zp(cpu); let reg = cpu.registers.y; compare(cpu, reg, val); 3 }
+        0xCC => { let val = read_abs(cpu) as u8; let reg = cpu.registers.y; compare(cpu, reg, val); 4 }
         
-        // Logic
-        0x29 => { and(cpu, read_imm(cpu)); 2 }
-        0x25 => { and(cpu, read_zp(cpu)); 3 }
-        0x35 => { and(cpu, read_zp_x(cpu)); 4 }
-        0x2D => { and(cpu, read_abs(cpu) as u8); 4 }
-        0x3D => { and(cpu, read_abs_x(cpu) as u8); 4 }
-        0x39 => { and(cpu, read_abs_y(cpu) as u8); 4 }
+        // Logic - read value first
+        0x29 => { let val = read_imm(cpu); and(cpu, val); 2 }
+        0x25 => { let val = read_zp(cpu); and(cpu, val); 3 }
+        0x35 => { let val = read_zp_x(cpu); and(cpu, val); 4 }
+        0x2D => { let val = read_abs(cpu) as u8; and(cpu, val); 4 }
+        0x3D => { let val = read_abs_x(cpu) as u8; and(cpu, val); 4 }
+        0x39 => { let val = read_abs_y(cpu) as u8; and(cpu, val); 4 }
         
-        0x49 => { eor(cpu, read_imm(cpu)); 2 }
-        0x45 => { eor(cpu, read_zp(cpu)); 3 }
-        0x55 => { eor(cpu, read_zp_x(cpu)); 4 }
-        0x4D => { eor(cpu, read_abs(cpu) as u8); 4 }
-        0x5D => { eor(cpu, read_abs_x(cpu) as u8); 4 }
-        0x59 => { eor(cpu, read_abs_y(cpu) as u8); 4 }
+        0x49 => { let val = read_imm(cpu); eor(cpu, val); 2 }
+        0x45 => { let val = read_zp(cpu); eor(cpu, val); 3 }
+        0x55 => { let val = read_zp_x(cpu); eor(cpu, val); 4 }
+        0x4D => { let val = read_abs(cpu) as u8; eor(cpu, val); 4 }
+        0x5D => { let val = read_abs_x(cpu) as u8; eor(cpu, val); 4 }
+        0x59 => { let val = read_abs_y(cpu) as u8; eor(cpu, val); 4 }
         
-        0x09 => { ora(cpu, read_imm(cpu)); 2 }
-        0x05 => { ora(cpu, read_zp(cpu)); 3 }
-        0x15 => { ora(cpu, read_zp_x(cpu)); 4 }
-        0x0D => { ora(cpu, read_abs(cpu) as u8); 4 }
-        0x1D => { ora(cpu, read_abs_x(cpu) as u8); 4 }
-        0x19 => { ora(cpu, read_abs_y(cpu) as u8); 4 }
+        0x09 => { let val = read_imm(cpu); ora(cpu, val); 2 }
+        0x05 => { let val = read_zp(cpu); ora(cpu, val); 3 }
+        0x15 => { let val = read_zp_x(cpu); ora(cpu, val); 4 }
+        0x0D => { let val = read_abs(cpu) as u8; ora(cpu, val); 4 }
+        0x1D => { let val = read_abs_x(cpu) as u8; ora(cpu, val); 4 }
+        0x19 => { let val = read_abs_y(cpu) as u8; ora(cpu, val); 4 }
         
         // Shifts and rotates
         0x0A => { asl_a(cpu); 2 }
@@ -166,7 +166,7 @@ pub fn execute(cpu: &mut Cpu6502) -> u32 {
         0x38 => { cpu.registers.status.insert(StatusFlags::C); 2 }  // SEC
         0x58 => { cpu.registers.status.remove(StatusFlags::I); 2 }  // CLI
         0x78 => { cpu.registers.status.insert(StatusFlags::I); 2 }  // SEI
-        0xB8 => { cpu.registers.set_overflow(false); 2 }  // CLV
+        0xB8 => { cpu.registers.status.remove(StatusFlags::V); 2 }  // CLV
         0xD8 => { cpu.registers.status.remove(StatusFlags::D); 2 }  // CLD
         0xF8 => { cpu.registers.status.insert(StatusFlags::D); 2 }  // SED
         
@@ -214,19 +214,12 @@ fn read_abs(cpu: &mut Cpu6502) -> u16 {
 fn read_abs_x(cpu: &mut Cpu6502) -> u16 {
     let base = read_abs(cpu);
     let addr = base.wrapping_add(cpu.registers.x as u16);
-    // Page boundary crossing penalty
-    if (base & 0x00FF) != (addr & 0x00FF) {
-        // Read the extra cycle (simplified)
-    }
     addr
 }
 
 fn read_abs_y(cpu: &mut Cpu6502) -> u16 {
     let base = read_abs(cpu);
     let addr = base.wrapping_add(cpu.registers.y as u16);
-    if (base & 0x00FF) != (addr & 0x00FF) {
-        // Page boundary crossing penalty
-    }
     addr
 }
 
@@ -247,9 +240,6 @@ fn read_ind_y(cpu: &mut Cpu6502) -> u8 {
     let hi = cpu.memory.read(ptr.wrapping_add(1)) as u16;
     let base = lo | (hi << 8);
     let addr = base.wrapping_add(cpu.registers.y as u16);
-    if (base & 0x00FF) != (addr & 0x00FF) {
-        // Page boundary crossing penalty
-    }
     cpu.memory.read(addr)
 }
 
@@ -318,11 +308,7 @@ fn adc(cpu: &mut Cpu6502, value: u8) {
     
     // Overflow calculation
     let overflow = (!(cpu.registers.a ^ value) & (cpu.registers.a ^ (result as u8)) & 0x80) != 0;
-    if overflow {
-        cpu.registers.set_overflow(true);
-    } else {
-        cpu.registers.set_overflow(false);
-    }
+    cpu.registers.set_overflow(overflow);
     
     cpu.registers.a = result as u8;
 }
@@ -336,12 +322,8 @@ fn sbc(cpu: &mut Cpu6502, value: u8) {
     cpu.registers.set_negative(result as u8);
     
     // Overflow calculation
-    let overflow = ((cpu.registers.a as i8 ^ value as i8) & (cpu.registers.a as i8 ^ result as u8 as i8) & 0x80 as i8) != 0;
-    if overflow {
-        cpu.registers.set_overflow(true);
-    } else {
-        cpu.registers.set_overflow(false);
-    }
+    let overflow = ((cpu.registers.a as i8 ^ value as i8) & (cpu.registers.a as i8 ^ result as u8 as i8) & 0x80u8 as i8) != 0;
+    cpu.registers.set_overflow(overflow);
     
     cpu.registers.a = result as u8;
 }
@@ -526,7 +508,6 @@ fn branch(cpu: &mut Cpu6502, condition: bool) {
     if condition {
         let offset = cpu.memory.read(cpu.registers.pc) as i8;
         cpu.registers.pc = (cpu.registers.pc as i16 + offset as i16) as u16;
-        // Add extra cycle if page boundary crossed
     } else {
         cpu.registers.pc = cpu.registers.pc.wrapping_add(1);
     }

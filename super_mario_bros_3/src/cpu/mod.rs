@@ -48,8 +48,8 @@ impl Cpu6502 {
         self.irq_pending = false;
         
         // Read reset vector from $FFFC-$FFFD
-        let lo = self.memory.read(0xFFFC);
-        let hi = self.memory.read(0xFFFD);
+        let lo = self.memory.read(0xFFFC) as u16;
+        let hi = self.memory.read(0xFFFD) as u16;
         self.registers.pc = lo | (hi << 8);
     }
     
@@ -99,8 +99,8 @@ impl Cpu6502 {
         self.registers.status.insert(registers::StatusFlags::U);
         
         // Read NMI vector from $FFFA-$FFFB
-        let lo = self.memory.read(0xFFFA);
-        let hi = self.memory.read(0xFFFB);
+        let lo = self.memory.read(0xFFFA) as u16;
+        let hi = self.memory.read(0xFFFB) as u16;
         self.registers.pc = lo | (hi << 8);
     }
     
@@ -115,8 +115,8 @@ impl Cpu6502 {
         self.registers.status.insert(registers::StatusFlags::U);
         
         // Read IRQ/BRK vector from $FFFE-$FFFF
-        let lo = self.memory.read(0xFFFE);
-        let hi = self.memory.read(0xFFFF);
+        let lo = self.memory.read(0xFFFE) as u16;
+        let hi = self.memory.read(0xFFFF) as u16;
         self.registers.pc = lo | (hi << 8);
     }
     
