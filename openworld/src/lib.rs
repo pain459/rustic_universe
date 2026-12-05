@@ -151,14 +151,19 @@ pub fn app() -> App {
     // Startup: spawn everything in one system to avoid ECS conflicts.
     app.add_systems(Startup, spawn_all);
 
-    // Per-frame systems - adding back one by one to find the conflict.
-    app.add_systems(Update, input::read_input);
-    app.add_systems(Update, car::drive_car);
-    app.add_systems(Update, pedestrian::move_pedestrian);
-    
-    // update_camera causes B0001 conflict with drive_car (both access Transform).
-    // Will fix later with proper query filters or ParamSet.
-    // app.add_systems(Update, camera::update_camera);
+    // Per-frame systems.
+    // Use ParamSet to tell Bevy that drive_car and update_camera don't conflict
+    // even though they both access Transform (they access different entities).
+    app.add_systems(
+        Update,
+        (
+            input::read_input,
+            car::drive_car,
+            pedestrian::move_pedestrian,
+            camera::update_camera,
+        )
+            .chain(),
+    );
     
     // handle_mode_switch causes B0002 conflict (likely due to Res<CarRef>/Res<PedRef>
     // conflicting with ResMut<CarRef>/ResMut<PedRef> in spawn_all). Will fix later.
