@@ -8,6 +8,14 @@
 //! collected for points. Speed increases over time. The game ends when
 //! Mario hits an enemy or falls into a gap.
 //!
+//! Physics based on Super Mario Bros. (NES, 1985):
+//! - Walking speed: ~1.1 px/frame
+//! - Running speed: ~2.5 px/frame
+//! - Jump velocity: ~-5 px/frame (upward)
+//! - Gravity (holding jump): ~0.2 px/frame²
+//! - Gravity (released): ~0.6 px/frame²
+//! - Terminal velocity: ~4 px/frame
+//!
 //! Coordinate system: (x, y), y increases downward. The world scrolls
 //! left as Mario moves right.
 
@@ -22,36 +30,42 @@ pub const WORLD_WIDTH: f32 = 800.0;
 pub const WORLD_HEIGHT: f32 = 400.0;
 /// Ground level (y coordinate).
 pub const GROUND_Y: f32 = 350.0;
-/// Mario's width.
-pub const MARIO_WIDTH: f32 = 24.0;
-/// Mario's height.
-pub const MARIO_HEIGHT: f32 = 32.0;
-/// Gravity acceleration.
-pub const GRAVITY: f32 = 0.5;
-/// Jump velocity (negative = upward).
-pub const JUMP_VELOCITY: f32 = -12.0;
-/// Base scroll speed (pixels per frame).
-pub const BASE_SPEED: f32 = 4.0;
+/// Mario's width (16 pixels, NES accurate).
+pub const MARIO_WIDTH: f32 = 16.0;
+/// Mario's height (16 pixels small, 32 pixels super).
+pub const MARIO_HEIGHT: f32 = 16.0;
+/// Gravity acceleration (NES: ~0.2 px/frame² when holding jump).
+pub const GRAVITY: f32 = 0.2;
+/// Gravity when jump released (NES: ~0.6 px/frame²).
+pub const GRAVITY_RELEASED: f32 = 0.6;
+/// Jump velocity (NES: ~-5 px/frame upward).
+pub const JUMP_VELOCITY: f32 = -5.0;
+/// Terminal velocity (NES: ~4 px/frame downward).
+pub const TERMINAL_VELOCITY: f32 = 4.0;
+/// Base scroll speed (NES walking: ~1.1 px/frame).
+pub const BASE_SPEED: f32 = 1.1;
+/// Running speed (NES: ~2.5 px/frame).
+pub const RUN_SPEED: f32 = 2.5;
 /// Speed increase per second.
-pub const SPEED_INCREMENT: f32 = 0.1;
+pub const SPEED_INCREMENT: f32 = 0.05;
 /// Maximum speed.
-pub const MAX_SPEED: f32 = 12.0;
+pub const MAX_SPEED: f32 = 4.0;
 /// Coin value.
 pub const COIN_VALUE: u32 = 100;
-/// Enemy (Goomba) width.
-pub const ENEMY_WIDTH: f32 = 24.0;
-/// Enemy (Goomba) height.
-pub const ENEMY_HEIGHT: f32 = 24.0;
-/// Pipe width.
-pub const PIPE_WIDTH: f32 = 40.0;
+/// Enemy (Goomba) width (16 pixels, NES accurate).
+pub const ENEMY_WIDTH: f32 = 16.0;
+/// Enemy (Goomba) height (16 pixels, NES accurate).
+pub const ENEMY_HEIGHT: f32 = 16.0;
+/// Pipe width (32 pixels, NES accurate).
+pub const PIPE_WIDTH: f32 = 32.0;
 /// Pipe minimum height.
-pub const PIPE_MIN_HEIGHT: f32 = 40.0;
+pub const PIPE_MIN_HEIGHT: f32 = 32.0;
 /// Pipe maximum height.
 pub const PIPE_MAX_HEIGHT: f32 = 80.0;
 /// Gap width (minimum).
-pub const GAP_MIN_WIDTH: f32 = 60.0;
+pub const GAP_MIN_WIDTH: f32 = 48.0;
 /// Gap width (maximum).
-pub const GAP_MAX_WIDTH: f32 = 120.0;
+pub const GAP_MAX_WIDTH: f32 = 96.0;
 /// Minimum distance between obstacles.
 pub const OBSTACLE_MIN_GAP: f32 = 200.0;
 /// Maximum distance between obstacles.
@@ -263,7 +277,19 @@ impl GameState {
 
         // Update Mario's vertical position (gravity).
         if !self.on_ground {
-            self.mario_velocity += GRAVITY;
+            // Use different gravity based on whether jump is held.
+            let gravity = if self.mario_velocity < 0.0 {
+                GRAVITY // Holding jump: lower gravity for higher jumps.
+            } else {
+                GRAVITY_RELEASED // Released: higher gravity for faster fall.
+            };
+            self.mario_velocity += gravity;
+            
+            // Cap at terminal velocity.
+            if self.mario_velocity > TERMINAL_VELOCITY {
+                self.mario_velocity = TERMINAL_VELOCITY;
+            }
+            
             self.mario_y += self.mario_velocity;
         }
 

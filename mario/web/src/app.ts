@@ -11,21 +11,24 @@
 export const WORLD_WIDTH = 800;
 export const WORLD_HEIGHT = 400;
 export const GROUND_Y = 350;
-export const MARIO_WIDTH = 24;
-export const MARIO_HEIGHT = 32;
-export const GRAVITY = 0.5;
-export const JUMP_VELOCITY = -12;
-export const BASE_SPEED = 4;
-export const SPEED_INCREMENT = 0.1;
-export const MAX_SPEED = 12;
+export const MARIO_WIDTH = 16;
+export const MARIO_HEIGHT = 16;
+export const GRAVITY = 0.2;
+export const GRAVITY_RELEASED = 0.6;
+export const JUMP_VELOCITY = -5;
+export const TERMINAL_VELOCITY = 4;
+export const BASE_SPEED = 1.1;
+export const RUN_SPEED = 2.5;
+export const SPEED_INCREMENT = 0.05;
+export const MAX_SPEED = 4;
 export const COIN_VALUE = 100;
-export const ENEMY_WIDTH = 24;
-export const ENEMY_HEIGHT = 24;
-export const PIPE_WIDTH = 40;
-export const PIPE_MIN_HEIGHT = 40;
+export const ENEMY_WIDTH = 16;
+export const ENEMY_HEIGHT = 16;
+export const PIPE_WIDTH = 32;
+export const PIPE_MIN_HEIGHT = 32;
 export const PIPE_MAX_HEIGHT = 80;
-export const GAP_MIN_WIDTH = 60;
-export const GAP_MAX_WIDTH = 120;
+export const GAP_MIN_WIDTH = 48;
+export const GAP_MAX_WIDTH = 96;
 export const OBSTACLE_MIN_GAP = 200;
 export const OBSTACLE_MAX_GAP = 400;
 
@@ -177,7 +180,15 @@ export function update(state: GameState): void {
 
   // Update Mario's vertical position (gravity).
   if (!state.on_ground) {
-    state.mario_velocity += GRAVITY;
+    // Use different gravity based on whether jump is held.
+    const gravity = state.mario_velocity < 0 ? GRAVITY : GRAVITY_RELEASED;
+    state.mario_velocity += gravity;
+    
+    // Cap at terminal velocity.
+    if (state.mario_velocity > TERMINAL_VELOCITY) {
+      state.mario_velocity = TERMINAL_VELOCITY;
+    }
+    
     state.mario_y += state.mario_velocity;
   }
 

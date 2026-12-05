@@ -2,21 +2,24 @@
 var WORLD_WIDTH = 800;
 var WORLD_HEIGHT = 400;
 var GROUND_Y = 350;
-var MARIO_WIDTH = 24;
-var MARIO_HEIGHT = 32;
-var GRAVITY = 0.5;
-var JUMP_VELOCITY = -12;
-var BASE_SPEED = 4;
-var SPEED_INCREMENT = 0.1;
-var MAX_SPEED = 12;
+var MARIO_WIDTH = 16;
+var MARIO_HEIGHT = 16;
+var GRAVITY = 0.2;
+var GRAVITY_RELEASED = 0.6;
+var JUMP_VELOCITY = -5;
+var TERMINAL_VELOCITY = 4;
+var BASE_SPEED = 1.1;
+var RUN_SPEED = 2.5;
+var SPEED_INCREMENT = 0.05;
+var MAX_SPEED = 4;
 var COIN_VALUE = 100;
-var ENEMY_WIDTH = 24;
-var ENEMY_HEIGHT = 24;
-var PIPE_WIDTH = 40;
-var PIPE_MIN_HEIGHT = 40;
+var ENEMY_WIDTH = 16;
+var ENEMY_HEIGHT = 16;
+var PIPE_WIDTH = 32;
+var PIPE_MIN_HEIGHT = 32;
 var PIPE_MAX_HEIGHT = 80;
-var GAP_MIN_WIDTH = 60;
-var GAP_MAX_WIDTH = 120;
+var GAP_MIN_WIDTH = 48;
+var GAP_MAX_WIDTH = 96;
 var OBSTACLE_MIN_GAP = 200;
 var OBSTACLE_MAX_GAP = 400;
 var Xorshift128Plus = class {
@@ -105,7 +108,11 @@ function update(state) {
   state.scroll_offset += state.speed;
   state.distance += state.speed;
   if (!state.on_ground) {
-    state.mario_velocity += GRAVITY;
+    const gravity = state.mario_velocity < 0 ? GRAVITY : GRAVITY_RELEASED;
+    state.mario_velocity += gravity;
+    if (state.mario_velocity > TERMINAL_VELOCITY) {
+      state.mario_velocity = TERMINAL_VELOCITY;
+    }
     state.mario_y += state.mario_velocity;
   }
   if (state.mario_y > WORLD_HEIGHT) {
@@ -435,6 +442,7 @@ export {
   GAP_MAX_WIDTH,
   GAP_MIN_WIDTH,
   GRAVITY,
+  GRAVITY_RELEASED,
   GROUND_Y,
   JUMP_VELOCITY,
   MARIO_HEIGHT,
@@ -445,7 +453,9 @@ export {
   PIPE_MAX_HEIGHT,
   PIPE_MIN_HEIGHT,
   PIPE_WIDTH,
+  RUN_SPEED,
   SPEED_INCREMENT,
+  TERMINAL_VELOCITY,
   WORLD_HEIGHT,
   WORLD_WIDTH,
   Xorshift128Plus,

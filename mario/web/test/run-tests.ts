@@ -43,12 +43,12 @@ console.log("constants:");
 assertEq("WORLD_WIDTH", WORLD_WIDTH, 800);
 assertEq("WORLD_HEIGHT", WORLD_HEIGHT, 400);
 assertEq("GROUND_Y", GROUND_Y, 350);
-assertEq("MARIO_WIDTH", MARIO_WIDTH, 24);
-assertEq("MARIO_HEIGHT", MARIO_HEIGHT, 32);
-assertEq("GRAVITY", GRAVITY, 0.5);
-assertEq("JUMP_VELOCITY", JUMP_VELOCITY, -12);
-assertEq("BASE_SPEED", BASE_SPEED, 4);
-assertEq("MAX_SPEED", MAX_SPEED, 12);
+assertEq("MARIO_WIDTH", MARIO_WIDTH, 16);
+assertEq("MARIO_HEIGHT", MARIO_HEIGHT, 16);
+assertEq("GRAVITY", GRAVITY, 0.2);
+assertEq("JUMP_VELOCITY", JUMP_VELOCITY, -5);
+assertEq("BASE_SPEED", BASE_SPEED, 1.1);
+assertEq("MAX_SPEED", MAX_SPEED, 4);
 assertEq("COIN_VALUE", COIN_VALUE, 100);
 
 // ── New game ──
