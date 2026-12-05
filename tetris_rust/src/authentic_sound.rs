@@ -103,16 +103,21 @@ impl SoundManager {
     /// Play a sound from samples
     fn play_samples(&self, samples: Vec<f32>) {
         if let Some(sink) = &self.sink {
+            println!("Playing {} samples", samples.len());
             let source = rodio::buffer::SamplesBuffer::new(1, 44100, samples);
             sink.append(source);
             sink.play();
+            println!("Sound appended and play() called");
+        } else {
+            println!("No sink available!");
         }
     }
 
     /// Play move sound - short high pulse
     pub fn play_move(&self) {
-        println!("Playing move sound");
+        println!("Playing move sound - generating pulse wave");
         let samples = self.generate_pulse(800.0, 30, 0.15, 0.5);
+        println!("Generated {} samples for move sound", samples.len());
         self.play_samples(samples);
     }
 
