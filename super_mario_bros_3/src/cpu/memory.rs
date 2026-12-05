@@ -120,13 +120,37 @@ impl Memory {
                 if self.prg_rom.is_empty() {
                     0
                 } else {
-                    // For mapper 0, direct mapping
-                    let offset = (addr - 0x8000) as usize;
-                    if offset < self.prg_rom.len() {
-                        self.prg_rom[offset]
+                    // For mapper 64 (RAMBO-1), the last 8KB is fixed at $E000-$FFFF
+                    // For now, use simple mapping: last 8KB of ROM maps to $E000-$FFFF
+                    if self.mapper == 64 {
+                        // Mapper 64: fixed bank at end
+                        let rom_size = self.prg_rom.len();
+                        if addr >= 0xE000 {
+                            // Fixed bank: last 8KB of ROM
+                            let offset = rom_size - 0x2000 + (addr - 0xE000) as usize;
+                            if offset < rom_size {
+                                self.prg_rom[offset]
+                            } else {
+                                0
+                            }
+                        } else {
+                            // Switchable banks - for now, use bank 0
+                            let offset = (addr - 0x8000) as usize;
+                            if offset < rom_size {
+                                self.prg_rom[offset]
+                            } else {
+                                0
+                            }
+                        }
                     } else {
-                        // Mirror if ROM is smaller
-                        self.prg_rom[offset % self.prg_rom.len()]
+                        // Mapper 0 or other: direct mapping
+                        let offset = (addr - 0x8000) as usize;
+                        if offset < self.prg_rom.len() {
+                            self.prg_rom[offset]
+                        } else {
+                            // Mirror if ROM is smaller
+                            self.prg_rom[offset % self.prg_rom.len()]
+                        }
                     }
                 }
             },

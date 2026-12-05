@@ -6,7 +6,6 @@ edition = "2021"
 [dependencies]
 # Utilities
 bitflags = "2.4"
-bytemuck = "1.14"
 
 [dev-dependencies]
 approx = "0.5"
