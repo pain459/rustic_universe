@@ -3,15 +3,19 @@
 //! A classic Tetris game built with egui for native desktop execution.
 
 use eframe::egui;
+mod sound;
 
 // Re-export the game engine
 use tetris_rust::{GameState, PieceType, COLS, ROWS};
+use sound::SoundManager;
 
 /// Main application state for the GUI
 struct TetrisApp {
     game_state: GameState,
     is_paused: bool,
     last_update: std::time::Instant,
+    sound_manager: SoundManager,
+    previous_lines: u32,
 }
 
 impl TetrisApp {
@@ -20,6 +24,8 @@ impl TetrisApp {
             game_state: GameState::new(),
             is_paused: false,
             last_update: std::time::Instant::now(),
+            sound_manager: SoundManager::new(),
+            previous_lines: 0,
         }
     }
 
@@ -27,21 +33,27 @@ impl TetrisApp {
         // Handle keyboard input
         if ctx.input(|i| i.key_pressed(egui::Key::ArrowLeft)) {
             self.game_state.move_left();
+            self.sound_manager.play_move();
         }
         if ctx.input(|i| i.key_pressed(egui::Key::ArrowRight)) {
             self.game_state.move_right();
+            self.sound_manager.play_move();
         }
         if ctx.input(|i| i.key_pressed(egui::Key::ArrowDown)) {
             self.game_state.move_down();
+            self.sound_manager.play_move();
         }
         if ctx.input(|i| i.key_pressed(egui::Key::ArrowUp)) {
             self.game_state.rotate_cw();
+            self.sound_manager.play_rotate();
         }
         if ctx.input(|i| i.key_pressed(egui::Key::Space)) {
             self.game_state.hard_drop();
+            self.sound_manager.play_drop();
         }
         if ctx.input(|i| i.key_pressed(egui::Key::C)) {
             self.game_state.hold_piece();
+            self.sound_manager.play_hold();
         }
         if ctx.input(|i| i.key_pressed(egui::Key::P)) {
             self.is_paused = !self.is_paused;
@@ -49,6 +61,7 @@ impl TetrisApp {
         if ctx.input(|i| i.key_pressed(egui::Key::R)) {
             self.game_state.reset();
             self.is_paused = false;
+            self.previous_lines = 0;
         }
     }
 
@@ -62,7 +75,19 @@ impl TetrisApp {
         
         // Update at 60 FPS
         if elapsed >= 16 {
+            let old_lines = self.game_state.lines;
             self.game_state.step();
+            
+            // Check for line clears
+            if self.game_state.lines > old_lines {
+                self.sound_manager.play_line_clear();
+            }
+            
+            // Check for game over
+            if self.game_state.is_game_over() && !self.is_paused {
+                self.sound_manager.play_game_over();
+            }
+            
             self.last_update = now;
         }
     }
