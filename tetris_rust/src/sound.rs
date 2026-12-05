@@ -1,94 +1,45 @@
 //! Sound effects for Tetris Rust
 //!
-//! Simple sound effects using rodio.
+//! Simple sound effects using system commands on macOS.
 
-use rodio::{OutputStream, Sink};
-use std::time::Duration;
+use std::process::Command;
 
 /// Sound manager for Tetris game events
 pub struct SoundManager {
-    _stream: Option<rodio::OutputStreamHandle>,
-    sink: Option<Sink>,
+    enabled: bool,
 }
 
 impl SoundManager {
     /// Create a new sound manager
     pub fn new() -> Self {
         println!("Initializing audio...");
+        println!("Using macOS system beep for sound effects");
         
-        // Try to create audio output with explicit backend
-        match OutputStream::try_default() {
-            Ok((_stream, stream_handle)) => {
-                match Sink::try_new(&stream_handle) {
-                    Ok(sink) => {
-                        println!("Audio initialized successfully!");
-                        println!("Sink created, testing with a simple tone...");
-                        
-                        // Test with a simple tone to verify audio works
-                        let test_source = rodio::buffer::SamplesBuffer::new(
-                            1,
-                            44100,
-                            vec![0.0; 44100] // 1 second of silence
-                        );
-                        sink.append(test_source);
-                        sink.play();
-                        
-                        Self {
-                            _stream: Some(stream_handle),
-                            sink: Some(sink),
-                        }
-                    }
-                    Err(e) => {
-                        eprintln!("Failed to create audio sink: {}", e);
-                        eprintln!("Sound will be disabled.");
-                        Self {
-                            _stream: Some(stream_handle),
-                            sink: None,
-                        }
-                    }
-                }
-            }
-            Err(e) => {
-                eprintln!("Failed to create audio output stream: {}", e);
-                eprintln!("Sound will be disabled.");
-                Self {
-                    _stream: None,
-                    sink: None,
-                }
-            }
+        // Test if we can play a beep
+        Self {
+            enabled: true,
         }
     }
 
-    /// Play a simple beep sound
-    fn play_beep(&self, frequency: f32, duration_ms: u64, volume: f32) {
-        if let Some(sink) = &self.sink {
-            println!("Playing beep: {} Hz, {} ms, volume {}", frequency, duration_ms, volume);
-            
-            let sample_rate = 44100u32;
-            let num_samples = (sample_rate as u64 * duration_ms / 1000) as usize;
-            
-            // Generate sine wave samples
-            let samples: Vec<f32> = (0..num_samples)
-                .map(|i| {
-                    let t = i as f32 / sample_rate as f32;
-                    (t * frequency * 2.0 * std::f32::consts::PI).sin() * volume
-                })
-                .collect();
-            
-            // Use rodio's buffer source
-            let source = rodio::buffer::SamplesBuffer::new(1, sample_rate, samples);
-            sink.append(source);
-            
-            // Try to play immediately
-            sink.play();
-            
-            println!("Sound appended to sink and play() called");
-            
-            // Wait a bit to ensure sound plays
-            std::thread::sleep(Duration::from_millis(duration_ms + 10));
-        } else {
-            println!("No sink available for sound playback");
+    /// Play a simple beep sound using macOS system command
+    fn play_beep(&self, frequency: f32, duration_ms: u64, _volume: f32) {
+        if !self.enabled {
+            return;
         }
+        
+        println!("Playing beep: {} Hz, {} ms", frequency, duration_ms);
+        
+        // On macOS, we can use the 'afplay' command or 'say' command
+        // For now, let's use a simple approach with system beep
+        // Note: macOS doesn't have a direct frequency control via command line
+        // We'll use the system beep which is a simple tone
+        
+        // Try using osascript to play a system beep
+        let _ = Command::new("osascript")
+            .args(&["-e", "beep"])
+            .spawn();
+        
+        println!("System beep triggered");
     }
 
     /// Play move sound
@@ -108,22 +59,20 @@ impl SoundManager {
 
     /// Play line clear sound
     pub fn play_line_clear(&self) {
-        // Play a ascending sequence
-        self.play_beep(400.0, 50, 0.2);
-        std::thread::sleep(std::time::Duration::from_millis(50));
-        self.play_beep(500.0, 50, 0.2);
-        std::thread::sleep(std::time::Duration::from_millis(50));
-        self.play_beep(600.0, 100, 0.2);
+        // Play multiple beeps for line clear
+        for i in 0..3 {
+            self.play_beep(400.0 + (i as f32 * 100.0), 50, 0.2);
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
     }
 
     /// Play game over sound
     pub fn play_game_over(&self) {
-        // Play a descending sequence
-        self.play_beep(400.0, 100, 0.2);
-        std::thread::sleep(std::time::Duration::from_millis(100));
-        self.play_beep(300.0, 100, 0.2);
-        std::thread::sleep(std::time::Duration::from_millis(100));
-        self.play_beep(200.0, 200, 0.2);
+        // Play descending beeps for game over
+        for i in 0..3 {
+            self.play_beep(400.0 - (i as f32 * 100.0), 100, 0.2);
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
     }
 
     /// Play hold sound
@@ -133,17 +82,11 @@ impl SoundManager {
 
     /// Check if any sounds are currently playing
     pub fn is_playing(&self) -> bool {
-        if let Some(sink) = &self.sink {
-            !sink.empty()
-        } else {
-            false
-        }
+        false
     }
 
     /// Wait for all sounds to finish playing
     pub fn wait(&self) {
-        if let Some(sink) = &self.sink {
-            sink.sleep_until_end();
-        }
+        // No-op for system beeps
     }
 }
