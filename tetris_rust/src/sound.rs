@@ -2,8 +2,53 @@
 //!
 //! Simple sound effects using rodio.
 
-use rodio::{OutputStream, Sink};
+use rodio::{OutputStream, Sink, Source};
 use std::f32::consts::PI;
+
+/// A simple sine wave source for generating beeps
+struct SineWave {
+    frequency: f32,
+    sample_rate: u32,
+    duration: std::time::Duration,
+    volume: f32,
+    elapsed: std::time::Duration,
+}
+
+impl Iterator for SineWave {
+    type Item = f32;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        let total_samples = (self.sample_rate as u64 * self.duration.as_millis() as u64 / 1000) as u32;
+        let current_sample = (self.sample_rate as u64 * self.elapsed.as_millis() as u64 / 1000) as u32;
+        
+        if current_sample >= total_samples {
+            return None;
+        }
+        
+        let t = current_sample as f32 / self.sample_rate as f32;
+        self.elapsed += std::time::Duration::from_nanos(1_000_000_000 / self.sample_rate as u64);
+        
+        Some((t * self.frequency * 2.0 * PI).sin() * self.volume)
+    }
+}
+
+impl Source for SineWave {
+    fn current_frame_len(&self) -> Option<usize> {
+        None
+    }
+
+    fn channels(&self) -> u16 {
+        1
+    }
+
+    fn sample_rate(&self) -> u32 {
+        self.sample_rate
+    }
+
+    fn total_duration(&self) -> Option<std::time::Duration> {
+        Some(self.duration)
+    }
+}
 
 /// Sound manager for Tetris game events
 pub struct SoundManager {
@@ -28,19 +73,13 @@ impl SoundManager {
 
     /// Play a simple beep sound using a sine wave
     fn play_beep(&self, frequency: f32, duration_ms: u64, volume: f32) {
-        let sample_rate = 44100u32;
-        let num_samples = (sample_rate as f64 * duration_ms as f64 / 1000.0) as usize;
-        
-        // Create a simple sine wave source
-        let samples: Vec<f32> = (0..num_samples)
-            .map(|i| {
-                let t = i as f32 / sample_rate as f32;
-                (t * frequency * 2.0 * PI).sin() * volume
-            })
-            .collect();
-        
-        // Create a source from the samples
-        let source = rodio::buffer::SamplesBuffer::new(1, sample_rate, samples);
+        let source = SineWave {
+            frequency,
+            sample_rate: 44100,
+            duration: std::time::Duration::from_millis(duration_ms),
+            volume,
+            elapsed: std::time::Duration::ZERO,
+        };
         self.sink.append(source);
     }
 

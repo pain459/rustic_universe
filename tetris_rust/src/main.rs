@@ -236,83 +236,66 @@ impl eframe::App for TetrisApp {
         self.handle_input(ctx);
         self.update();
 
-        // Main panel
+        // Main panel - compact layout
         egui::CentralPanel::default().show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                // Left side - Game board
+            ui.horizontal_top(|ui| {
+                // Left side - Game board (compact)
                 ui.vertical(|ui| {
-                    ui.heading("TETRIS RUST");
-                    ui.add_space(10.0);
+                    ui.heading("TETRIS");
                     self.draw_board(ui);
                 });
 
                 ui.separator();
 
-                // Right side - Info panel
+                // Right side - Info panel (compact)
                 ui.vertical(|ui| {
-                    ui.add_space(10.0);
+                    ui.add_space(5.0);
 
-                    // Score
-                    ui.group(|ui| {
-                        ui.heading("SCORE");
-                        ui.label(format!("{}", self.game_state.score));
+                    // Score, Lines, Level in a row
+                    ui.horizontal(|ui| {
+                        ui.group(|ui| {
+                            ui.label("SCORE");
+                            ui.label(format!("{}", self.game_state.score));
+                        });
+                        ui.group(|ui| {
+                            ui.label("LINES");
+                            ui.label(format!("{}", self.game_state.lines));
+                        });
+                        ui.group(|ui| {
+                            ui.label("LEVEL");
+                            ui.label(format!("{}", self.game_state.level));
+                        });
                     });
 
                     ui.add_space(10.0);
 
-                    // Lines
-                    ui.group(|ui| {
-                        ui.heading("LINES");
-                        ui.label(format!("{}", self.game_state.lines));
+                    // Next and Hold side by side
+                    ui.horizontal(|ui| {
+                        ui.group(|ui| {
+                            ui.label("NEXT");
+                            self.draw_piece_preview(ui, Some(self.game_state.next));
+                        });
+                        ui.group(|ui| {
+                            ui.label("HOLD");
+                            self.draw_piece_preview(ui, self.game_state.hold);
+                        });
                     });
 
                     ui.add_space(10.0);
 
-                    // Level
+                    // Controls (compact)
                     ui.group(|ui| {
-                        ui.heading("LEVEL");
-                        ui.label(format!("{}", self.game_state.level));
+                        ui.label("← → Move  ↓ Drop  ↑ Rotate");
+                        ui.label("Space Hard Drop  C Hold  P Pause  R Reset");
                     });
 
-                    ui.add_space(20.0);
-
-                    // Next piece
-                    ui.group(|ui| {
-                        ui.heading("NEXT");
-                        self.draw_piece_preview(ui, Some(self.game_state.next));
-                    });
-
-                    ui.add_space(20.0);
-
-                    // Hold piece
-                    ui.group(|ui| {
-                        ui.heading("HOLD");
-                        self.draw_piece_preview(ui, self.game_state.hold);
-                    });
-
-                    ui.add_space(20.0);
-
-                    // Controls
-                    ui.group(|ui| {
-                        ui.heading("CONTROLS");
-                        ui.label("← → : Move");
-                        ui.label("↓ : Soft drop");
-                        ui.label("↑ : Rotate");
-                        ui.label("Space : Hard drop");
-                        ui.label("C : Hold");
-                        ui.label("P : Pause");
-                        ui.label("R : Reset");
-                    });
-
-                    ui.add_space(20.0);
+                    ui.add_space(10.0);
 
                     // Game over / paused status
                     if self.game_state.is_game_over() {
-                        ui.colored_label(egui::Color32::RED, "GAME OVER");
-                        ui.label("Press R to restart");
+                        ui.colored_label(egui::Color32::RED, "GAME OVER - Press R");
                     } else if self.is_paused {
-                        ui.colored_label(egui::Color32::YELLOW, "PAUSED");
-                        ui.label("Press P to resume");
+                        ui.colored_label(egui::Color32::YELLOW, "PAUSED - Press P");
                     }
                 });
             });
@@ -326,8 +309,8 @@ impl eframe::App for TetrisApp {
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size([800.0, 700.0])
-            .with_min_inner_size([600.0, 500.0])
+            .with_inner_size([600.0, 550.0])
+            .with_min_inner_size([500.0, 450.0])
             .with_title("Tetris Rust"),
         ..Default::default()
     };
