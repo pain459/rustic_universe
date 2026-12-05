@@ -3,11 +3,11 @@
 //! A classic Tetris game built with egui for native desktop execution.
 
 use eframe::egui;
-mod sound;
+mod authentic_sound;
 
 // Re-export the game engine
 use tetris_rust::{GameState, PieceType, COLS, ROWS};
-use sound::SoundManager;
+use authentic_sound::SoundManager;
 
 /// Main application state for the GUI
 struct TetrisApp {
